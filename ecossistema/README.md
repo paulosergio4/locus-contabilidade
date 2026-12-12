@@ -14,8 +14,12 @@ Cada tecnologia tem a sua pasta, sem misturar:
 | `web/ponto/`                            | HTML            | App do Lócus Ponto: `index.html`                              |
 | `web/ponto/css/`                        | CSS             | Estilos do app                                                |
 | `web/ponto/js/` e `web/ponto/js/telas/` | JavaScript      | Lógica, uma tela por arquivo                                  |
+| `web/nota/`                             | HTML            | App do Lócus Nota: `index.html`                               |
+| `web/nota/css/`                         | CSS             | Estilos do Nota                                               |
+| `web/nota/js/` e `web/nota/js/telas/`   | JavaScript      | Lógica, uma tela por arquivo                                  |
 | `web/compartilhado/`                    | CSS, JS, fontes | Marca e componentes usados por todos os apps                  |
 | `testes/banco/ecossistema.sql`          | SQL             | Testes das regras de acesso do Ecossistema                    |
+| `testes/banco/ecossistema-nota.sql`     | SQL             | Testes das regras de acesso do Lócus Nota                     |
 
 ## Banco
 
@@ -45,3 +49,35 @@ Contas (horas, atraso, escala do dia) ficam em `web/ponto/js/calculo.js`, testad
    Quem se cadastra pelo Ponto ganha perfil de cliente sem empresa no escritório e não vê nada lá.
 3. Próximas etapas: comprovante em PDF assinado, AFD/AEJ, atestados com foto, foto opcional na batida,
    aparelho fixo e registro no INPI.
+
+## Lócus Nota: o que já funciona
+
+Endereço: `/nota/` (ao lado de `/ponto/`). Mesmo login do Ponto. Telas em `web/nota/js/telas/`:
+
+| Tela          | O que faz                                                                                     |
+| ------------- | --------------------------------------------------------------------------------------------- |
+| `entrada.js`  | Entrar, criar acesso e cadastrar a empresa só com o CNPJ (o resto vem da Receita)             |
+| `inicio.js`   | Botão de emitir, faturado do mês, notas do plano, limite do MEI, próxima guia, emitir de novo |
+| `emitir.js`   | Passo a passo: serviço ou produto, para quem, o quê, quanto, conferir e emitir                |
+| `notas.js`    | Notas do mês; detalhes, PDF, WhatsApp, cancelar e explicação simples quando a nota é recusada |
+| `clientes.js` | Clientes (com CNPJ, o nome vem da Receita)                                                    |
+| `itens.js`    | Serviços e produtos com o preço de sempre, código do serviço ou NCM                           |
+| `guias.js`    | DAS do MEI ou do Simples, com código de barras e PIX para copiar                              |
+| `conta.js`    | Dados das notas, plano, certificado digital, troca de empresa, tema e sair                    |
+
+Regras sem tela, testadas em `testes/unidade/nota-*.test.js`:
+
+- `calculo.js`: total da nota, resumo do mês, limite de R$ 81 mil do MEI, plano, mensagem do WhatsApp;
+- `receita.js`: busca do CNPJ na BrasilAPI e conversão dos dados;
+- `servicos.js`: código do serviço (LC 116) sugerido pela atividade (CNAE). **O contador confere antes de ir ao ar**;
+- `erros-fiscais.js`: motivo técnico da recusa → explicação simples e onde corrigir.
+
+Fotos das telas: `npm run visual:nota`.
+
+### Antes de abrir o Lócus Nota
+
+1. Aplicar a migração `20261212230000_ecossistema_nota.sql` no Supabase.
+2. Escolher o fornecedor da API de notas e criar a função no servidor que pega as notas "na_fila",
+   emite e grava o resultado (número, PDF, XML ou motivo da recusa) e trata os pedidos de cancelamento.
+3. Ligar as guias pelo Serpro (Integra Contador), junto com o Robô fiscal do escritório.
+4. Contador responsável conferir a tabela de `servicos.js` e as mensagens de `erros-fiscais.js`.

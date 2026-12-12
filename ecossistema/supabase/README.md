@@ -23,7 +23,23 @@ Testar antes de aplicar: `npm run test:banco` (aplica escritório e Ecossistema 
 | `ponto_marcacoes`     | Batidas originais com NSR e hash                | Gestor; funcionário vê as suas       | Só a função `bater_ponto`; nunca mudam                   |
 | `ponto_ajustes`       | Pedidos de correção                             | Gestor; funcionário vê os seus       | Funcionário pede; gestor decide pela `decidir_ajuste`    |
 
+| `nota_empresas` | Dados fiscais da empresa (regime, CNAE, cidade, código do serviço) | Membros | Gestor |
+| `nota_clientes` | Quem recebe as notas | Membros | Membros (gestor apaga) |
+| `nota_itens` | Serviços e produtos com preço, código ou NCM | Membros | Membros (gestor apaga) |
+| `nota_emitidas` | Pedidos e notas emitidas | Membros | Membros pedem; só o servidor muda a situação |
+| `nota_guias` | DAS do MEI e do Simples | Membros | Só o servidor |
+| `nota_certificados` | Titular e validade do certificado A1 | Membros | Só o servidor (o arquivo fica com o emissor) |
+
 "Gestor" = dono ou gerente da conta.
+
+## Regras do Lócus Nota no banco
+
+- O app só insere o pedido. O gatilho `nota_preparar` confere a assinatura e o plano, soma o valor dos itens,
+  limpa o CPF/CNPJ do cliente, marca nota extra acima do limite (15 no MEI, 50 no Empresa) e coloca na fila.
+- Nota de produto só no plano Empresa, com CPF/CNPJ do cliente e NCM em cada item.
+- Nota não é alterada nem apagada pelo app. Cancelar é um pedido (`nota_pedir_cancelamento`, só gestor, motivo
+  com pelo menos 15 letras); quem cancela é o servidor.
+- `nota_comecar` liga o Nota numa empresa (nova ou que já usa o Ponto) com 30 dias grátis e plano pelo regime.
 
 ## Regras da Portaria 671 já no banco
 

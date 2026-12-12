@@ -1,0 +1,131 @@
+/**
+ * Início: o botão grande de emitir, quanto a empresa faturou no mês, quantas notas do
+ * plano já foram usadas, o limite do MEI no ano, a próxima guia e as últimas notas
+ * com "emitir de novo" em um toque.
+ */
+import { CONFIG } from "../../../compartilhado/js/config.js";
+import { dataBR, reais } from "../../../compartilhado/js/formatos.js";
+import { html } from "../../../compartilhado/js/html.js";
+import { item, pill, vazio } from "../../../app/js/componentes.js";
+import { db } from "../banco.js";
+import { SITUACOES, inicioDoAno, inicioDoMes, limiteDoPlano, resumo, usoDoLimiteMei } from "../calculo.js";
+import { contaId, estado, nomeDaEmpresa } from "../estado.js";
+
+/**
+ * @typedef {import("../../../tipos").NotaEmitida} NotaEmitida
+ * @typedef {import("../../../tipos").NotaGuia} NotaGuia
+ */
+
+/** Barra do limite de R$ 81 mil do MEI. @param {number} faturadoNoAno */
+function barraMei(faturadoNoAno) {
+  const uso = usoDoLimiteMei(faturadoNoAno);
+  const textos = {
+    ok: `Faltam ${reais(uso.falta)} para o limite do MEI este ano.`,
+    perto: `Atenção: faltam só ${reais(uso.falta)} para o limite do MEI. Fale com a Lócus antes de passar.`,
+    passou: "A empresa passou do limite do MEI. Fale com a Lócus para ver o próximo passo.",
+  };
+  return html`<div class="limite ${uso.nivel}">
+    <p><b>${reais(faturadoNoAno)}</b> de R$ 81.000,00 no ano</p>
+    <div class="barra"><i style="width:${Math.min(100, uso.percentual)}%"></i></div>
+    <small>${textos[uso.nivel]}</small>
+  </div>`;
+}
+
+/**
+ * @param {import("../navegacao.js").Contexto} _ctx
+ * @returns {Promise<import("../navegacao.js").Tela>}
+ */
+export async function montar(_ctx) {
+  const conta = contaId();
+  const [doAno, guias] = await Promise.all([
+    db()
+      .from("nota_emitidas")
+      .select("id, tipo, situacao, valor_centavos, pedida_em, tomador, itens")
+      .eq("conta_id", conta)
+      .gte("pedida_em", inicioDoAno())
+      .order("pedida_em", { ascending: false }),
+    db()
+      .from("nota_guias")
+      .select("id, tipo, competencia, valor_centavos, vencimento, situacao")
+      .eq("conta_id", conta)
+      .in("situacao", ["aberta", "vencida"])
+      .order("vencimento", { ascending: true })
+      .limit(1),
+  ]);
+  if (doAno.error) throw doAno.error;
+  if (guias.error) throw guias.error;
+
+  /** @type {NotaEmitida[]} */
+  const notasAno = /** @type {NotaEmitida[]} */ (doAno.data ?? []);
+  const notasMes = notasAno.filter((n) => n.pedida_em >= inicioDoMes());
+  const mes = resumo(notasMes);
+  const ano = resumo(notasAno);
+  const limite = limiteDoPlano(estado.assinatura?.plano);
+  /** @type {Pick<NotaGuia, "tipo" | "valor_centavos" | "vencimento" | "situacao"> | undefined} */
+  const guia = guias.data?.[0];
+  const ultimas = notasAno.filter((n) => n.situacao !== "recusada").slice(0, 3);
+  const recusadas = notasMes.filter((n) => n.situacao === "recusada").length;
+  const assinatura = estado.assinatura;
+
+  const conteudo = html`<h2 class="t">Olá, ${(estado.perfil?.nome ?? "").split(" ")[0]}</h2>
+    <p class="s">${nomeDaEmpresa()}</p>
+    ${
+      assinatura?.situacao === "teste"
+        ? html`<div class="aviso"><b>Teste grátis até ${dataBR(assinatura.teste_ate)}</b>Use à vontade. Não pedimos cartão agora.</div>`
+        : ""
+    }
+    ${
+      assinatura && ["atrasada", "cancelada"].includes(assinatura.situacao)
+        ? html`<div class="aviso ruim"><b>Assinatura parada</b>Para voltar a emitir, fale com a Lócus pelo WhatsApp.</div>`
+        : ""
+    }
+    <button type="button" class="btn emitir" data-ir="emitir">
+      Emitir nota<small>${notasAno.length ? "Leva menos de 1 minuto" : "A primeira é guiada, passo a passo"}</small>
+    </button>
+    ${
+      recusadas
+        ? html`<button type="button" class="aviso ruim opcao" data-ir="notas">
+            <b>${recusadas === 1 ? "1 nota não foi aceita" : `${recusadas} notas não foram aceitas`}</b>
+            <span>Toque para ver o que corrigir.</span>
+          </button>`
+        : ""
+    }
+    <div class="numeros">
+      <div><b>${reais(mes.faturado)}</b><span>faturado este mês</span></div>
+      <button type="button" data-ir="notas">
+        <b>${mes.quantidade} de ${limite}</b><span>notas do plano este mês</span>
+      </button>
+    </div>
+    ${estado.empresa?.regime === "mei" ? barraMei(ano.faturado) : ""}
+    ${
+      guia
+        ? html`<h3 class="sec">Próxima guia</h3>
+          ${item({
+            icone: "guia",
+            titulo: guia.tipo === "das_mei" ? "DAS do MEI" : "DAS do Simples",
+            detalhe: `Vence em ${dataBR(guia.vencimento)}`,
+            direita: html`<b>${reais(guia.valor_centavos)}</b>${guia.situacao === "vencida" ? pill(["Vencida", "bad"]) : ""}`,
+            ir: "guias",
+          })}`
+        : ""
+    }
+    <h3 class="sec">Emitir de novo</h3>
+    ${
+      ultimas.length
+        ? html`<div class="lista">
+          ${ultimas.map((n) =>
+            item({
+              icone: "nota",
+              titulo: n.tomador?.nome || "Cliente sem CPF",
+              detalhe: n.itens.map((i) => i.descricao).join(", "),
+              direita: html`<b>${reais(n.valor_centavos)}</b>${pill(SITUACOES[n.situacao])}`,
+              ir: `emitir/${n.id}`,
+            }),
+          )}
+        </div>`
+        : vazio("As suas notas aparecem aqui. Depois é só tocar para emitir igual de novo.")
+    }
+    <a class="link" href="https://wa.me/${CONFIG.whatsapp}" rel="noopener">Ficou com dúvida? Fale com a Lócus</a>`;
+
+  return { conteudo };
+}

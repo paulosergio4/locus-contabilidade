@@ -195,6 +195,124 @@ export interface PontoAjuste {
   ponto_funcionarios: { nome: string } | null;
 }
 
+// ---------------------------------------------------------------- Lócus Nota
+// Espelham ecossistema/supabase/migrations/20261212230000_ecossistema_nota.sql.
+
+export interface NotaAssinatura {
+  conta_id: string;
+  plano: string;
+  situacao: "teste" | "ativa" | "atrasada" | "cancelada";
+  teste_ate: string | null;
+}
+
+export interface NotaEmpresa {
+  conta_id: string;
+  regime: "mei" | "simples" | "outro";
+  cnae: string | null;
+  atividade: string | null;
+  inscricao_municipal: string | null;
+  inscricao_estadual: string | null;
+  cep: string | null;
+  logradouro: string | null;
+  numero: string | null;
+  complemento: string | null;
+  bairro: string | null;
+  municipio: string | null;
+  municipio_ibge: string | null;
+  uf: string | null;
+  email: string | null;
+  telefone: string | null;
+  servico_codigo: string | null;
+  servico_descricao: string | null;
+  vende_produto: boolean;
+}
+
+export interface NotaCliente {
+  id: string;
+  conta_id: string;
+  documento: string | null;
+  nome: string;
+  email: string | null;
+  telefone: string | null;
+  cep: string | null;
+  logradouro: string | null;
+  numero: string | null;
+  bairro: string | null;
+  municipio: string | null;
+  municipio_ibge: string | null;
+  uf: string | null;
+}
+
+export interface NotaItemCadastro {
+  id: string;
+  conta_id: string;
+  tipo: "servico" | "produto";
+  descricao: string;
+  valor_centavos: number | null;
+  servico_codigo: string | null;
+  ncm: string | null;
+  unidade: string;
+  ativo: boolean;
+}
+
+export interface NotaItem {
+  descricao: string;
+  quantidade: number;
+  valor_unitario_centavos: number;
+  servico_codigo?: string | null;
+  ncm?: string | null;
+  unidade?: string;
+}
+
+export interface NotaTomador {
+  nome?: string;
+  documento?: string;
+  email?: string | null;
+  telefone?: string | null;
+}
+
+export interface NotaEmitida {
+  id: string;
+  conta_id: string;
+  tipo: "servico" | "produto";
+  cliente_id: string | null;
+  tomador: NotaTomador;
+  itens: NotaItem[];
+  descricao: string | null;
+  valor_centavos: number;
+  competencia: string;
+  situacao: "na_fila" | "autorizada" | "recusada" | "cancelando" | "cancelada";
+  extra: boolean;
+  refeita_de: string | null;
+  numero: string | null;
+  chave: string | null;
+  link_pdf: string | null;
+  link_xml: string | null;
+  motivo_recusa: string | null;
+  motivo_cancelamento: string | null;
+  pedida_em: string;
+  autorizada_em: string | null;
+}
+
+export interface NotaGuia {
+  id: string;
+  conta_id: string;
+  tipo: "das_mei" | "das_simples";
+  competencia: string;
+  valor_centavos: number;
+  vencimento: string;
+  codigo_barras: string | null;
+  pix_copia_cola: string | null;
+  link_pdf: string | null;
+  situacao: "aberta" | "paga" | "vencida";
+}
+
+export interface NotaCertificado {
+  conta_id: string;
+  titular: string;
+  valido_ate: string;
+}
+
 declare global {
   // Biblioteca do Supabase carregada como script comum (web/compartilhado/vendor/supabase.js).
   var supabase: typeof import("@supabase/supabase-js");

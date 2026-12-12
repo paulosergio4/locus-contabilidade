@@ -14,6 +14,11 @@ Formato: o que mudou, do mais novo para o mais antigo. Versões seguem `maior.me
   comprovante, painel do dia, equipe e escalas, ajustes e conta. Testes das contas e fotos das telas.
 - Espelho do mês com banco de horas, extras e faltas (contando ajustes aprovados), assinatura do
   funcionário guardada no banco e planilha para a folha.
+- Lócus Nota em `web/nota/` (endereço `/nota/`): cadastro só com o CNPJ (dados da Receita pela BrasilAPI),
+  passo a passo de emitir com uma pergunta por tela, "emitir de novo" em um toque, notas recusadas explicadas
+  em português simples, clientes, serviços e produtos, guias e conta. Migração `20261212230000_ecossistema_nota.sql`
+  (ainda não aplicada) com testes de acesso em `testes/banco/ecossistema-nota.sql`. A emissão de verdade liga
+  quando o fornecedor da API de notas for escolhido.
 
 ## 0.2.0 · 16/11/2026
 

@@ -16,6 +16,7 @@
     "web/compartilhado/js/**/*.js",
     "web/app/js/**/*.js",
     "web/ponto/js/**/*.js",
+    "web/nota/js/**/*.js",
     "web/equipe/js/**/*.js",
     "web/painel/js/carregar.js",
     "web/js/contato.js",

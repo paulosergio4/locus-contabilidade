@@ -29,12 +29,20 @@ export default [
   },
   {
     // Supabase de mentira usado no teste visual: roda dentro do navegador.
-    files: ["testes/visual/supabase-falso.js", "testes/visual/supabase-falso-ponto.js"],
+    files: [
+      "testes/visual/supabase-falso.js",
+      "testes/visual/supabase-falso-ponto.js",
+      "testes/visual/supabase-falso-nota.js",
+    ],
     languageOptions: { sourceType: "script", globals: globals.browser },
   },
   {
     files: ["testes/**/*.js", "testes/**/*.mjs", "ferramentas/**/*.js", "*.js"],
-    ignores: ["testes/visual/supabase-falso.js", "testes/visual/supabase-falso-ponto.js"],
+    ignores: [
+      "testes/visual/supabase-falso.js",
+      "testes/visual/supabase-falso-ponto.js",
+      "testes/visual/supabase-falso-nota.js",
+    ],
     languageOptions: { ecmaVersion: "latest", sourceType: "module", globals: globals.node },
   },
 ];

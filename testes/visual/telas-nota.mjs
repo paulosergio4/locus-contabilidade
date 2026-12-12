@@ -1,0 +1,143 @@
+// Abre o Lócus Nota com o Supabase de mentira e tira fotos das telas (celular e computador).
+// Uso: node testes/visual/telas-nota.mjs [pasta-das-fotos]
+import { createRequire } from "node:module";
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { extname, join } from "node:path";
+
+const { chromium } = createRequire(import.meta.url)("playwright");
+
+const raiz = new URL("../../web/", import.meta.url).pathname;
+const falso = await readFile(new URL("./supabase-falso-nota.js", import.meta.url), "utf8");
+const tipos = {
+  ".html": "text/html",
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".png": "image/png",
+  ".webmanifest": "application/json",
+  ".woff2": "font/woff2",
+};
+const servidor = createServer(async (req, res) => {
+  const caminho = decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname);
+  if (caminho.endsWith("/compartilhado/vendor/supabase.js")) {
+    res.writeHead(200, { "content-type": "text/javascript" });
+    return res.end(falso);
+  }
+  if (caminho.endsWith("/compartilhado/js/config.js")) {
+    res.writeHead(200, { "content-type": "text/javascript" });
+    return res.end(
+      `export const CONFIG = Object.freeze({ supabaseUrl: "http://falso", supabaseChave: "falso", urlApp: "http://localhost/app/", whatsapp: "5537000000000" });\nexport function supabaseConfigurado() { return true; }`,
+    );
+  }
+  try {
+    const arquivo = join(raiz, caminho.endsWith("/") ? caminho + "index.html" : caminho);
+    const corpo = await readFile(arquivo);
+    res.writeHead(200, { "content-type": tipos[extname(arquivo)] ?? "application/octet-stream" });
+    res.end(corpo);
+  } catch {
+    res.writeHead(404);
+    res.end("não achei");
+  }
+});
+await new Promise((ok) => servidor.listen(8767, () => ok(undefined)));
+
+const saida = process.argv[2] ?? "/tmp/telas-nota";
+const navegador = await chromium.launch();
+const erros = [];
+const cenarios = [
+  ["mei", ["inicio", "emitir", "notas", "clientes", "itens", "guias", "conta", "emitir/n3"]],
+  ["empresa", ["inicio", "emitir", "itens", "conta"]],
+];
+// Resposta da Receita (BrasilAPI) usada no cadastro pelo CNPJ.
+const receita = JSON.stringify({
+  razao_social: "MARIA DA SILVA 52998224725",
+  nome_fantasia: "SALAO DA MARI",
+  opcao_pelo_mei: true,
+  cnae_fiscal: 9602501,
+  cnae_fiscal_descricao: "Cabeleireiros, manicure e pedicure",
+  descricao_tipo_de_logradouro: "RUA",
+  logradouro: "PADRE JOAO",
+  numero: "120",
+  bairro: "CENTRO",
+  municipio: "POMPEU",
+  codigo_municipio_ibge: 3152006,
+  uf: "MG",
+  cep: "35640000",
+  descricao_situacao_cadastral: "ATIVA",
+});
+/** @param {import("playwright").Page} pagina @param {string} nome */
+const foto = (pagina, nome) => pagina.screenshot({ path: `${saida}/${nome}.png`, fullPage: true });
+
+for (const [papel, telas] of cenarios) {
+  for (const [nome, viewport] of [
+    ["celular", { width: 390, height: 844 }],
+    ["computador", { width: 1366, height: 860 }],
+  ]) {
+    const pagina = await navegador.newPage({ viewport });
+    pagina.on("pageerror", (e) => erros.push(`${papel}/${nome}: ${e.message}`));
+    pagina.on("console", (m) => m.type() === "error" && erros.push(`${papel}/${nome} console: ${m.text()}`));
+    for (const tela of telas) {
+      await pagina.goto(`http://localhost:8767/nota/?papel=${papel}#/${tela}`);
+      await pagina.waitForTimeout(600);
+      const texto = await pagina.locator("#view").innerText();
+      if (/Não deu para abrir/.test(texto)) erros.push(`${papel}/${tela}: ${texto.slice(0, 200)}`);
+      await pagina.screenshot({
+        path: `${saida}/${papel}-${nome}-${tela.replaceAll("/", "_")}.png`,
+        fullPage: nome === "celular",
+      });
+    }
+    if (papel === "mei" && nome === "celular") {
+      // Passo a passo completo: cliente da lista → serviço cadastrado → valor → conferir → emitir.
+      await pagina.goto(`http://localhost:8767/nota/?papel=mei#/emitir`);
+      await pagina.waitForTimeout(500);
+      await pagina.click('[data-acao="cliente"][data-valor="cl1"]');
+      await pagina.click('[data-acao="item"][data-valor="it1"]');
+      await foto(pagina, "passo-valor");
+      await pagina.click('#form-valor button[type="submit"]');
+      await foto(pagina, "passo-conferir");
+      await pagina.click("#emitir");
+      await pagina.waitForTimeout(300);
+      if (!/nota enviada/i.test(await pagina.locator("#view").innerText()))
+        erros.push("emitir: não chegou em 'nota enviada'");
+      await foto(pagina, "passo-pronta");
+      // Cliente novo digitado.
+      await pagina.click('[data-acao="outra"]');
+      await pagina.click('[data-acao="cliente-novo"]');
+      await foto(pagina, "passo-cliente-novo");
+      // Nota recusada: explicação simples.
+      await pagina.goto(`http://localhost:8767/nota/?papel=mei#/notas/n2`);
+      await pagina.waitForTimeout(600);
+      const folha = await pagina.locator("#sheet").innerText();
+      if (!/inscrição municipal/i.test(folha)) erros.push("recusada: explicação não apareceu");
+      await pagina.screenshot({ path: `${saida}/nota-recusada.png` });
+    }
+    await pagina.close();
+  }
+}
+
+// Cadastro de quem acabou de criar o acesso: CNPJ → dados da Receita.
+const novo = await navegador.newPage({ viewport: { width: 390, height: 844 } });
+novo.on("pageerror", (e) => erros.push(`novo: ${e.message}`));
+await novo.route("https://brasilapi.com.br/**", (r) =>
+  r.fulfill({ status: 200, contentType: "application/json", body: receita }),
+);
+await novo.goto("http://localhost:8767/nota/?papel=novo");
+await novo.waitForTimeout(600);
+await foto(novo, "entrada-boas-vindas");
+await novo.click("#cadastrar");
+await novo.fill('[name="cnpj"]', "11.222.333/0001-81");
+await foto(novo, "entrada-cnpj");
+await novo.click('#form-cnpj button[type="submit"]');
+await novo.waitForTimeout(400);
+if (!/Achamos a sua empresa/.test(await novo.locator("#login").innerText()))
+  erros.push("cadastro: dados da Receita não apareceram");
+await foto(novo, "entrada-achamos");
+await novo.evaluate(async () => {
+  const m = await import("/nota/js/telas/entrada.js");
+  m.mostrarEntrada(async () => {});
+});
+await foto(novo, "entrada-login");
+
+await navegador.close();
+servidor.close();
+console.log(erros.length ? `Problemas:\n${erros.join("\n")}` : "Todas as telas do Nota abriram sem erro.");

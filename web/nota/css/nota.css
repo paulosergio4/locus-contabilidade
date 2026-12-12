@@ -1,0 +1,294 @@
+/* =============================================================================
+   Lócus Nota · estilos só do Nota
+   A base (cores, botões, listas, folha, abas) vem de ../app/css/app.css.
+   Aqui ficam os ajustes de marca do Ecossistema (iguais aos do Ponto), o passo a
+   passo de emitir, as opções grandes, os números do início e a barra do limite do MEI.
+   ============================================================================= */
+
+/* -----------------------------------------------------------------------------
+   Marca do Ecossistema: títulos em Mulish Light 300, botão principal em sálvia
+   escura, espaço fixo entre botões e "Sair"/"Voltar" como link discreto.
+   ----------------------------------------------------------------------------- */
+.login h3,
+h2.t,
+h3.t {
+  font-weight: 300;
+  letter-spacing: -0.01em;
+}
+.login h3 {
+  font-size: 30px;
+}
+
+.btn {
+  background: var(--deep);
+  color: var(--cream);
+  font-weight: 700;
+}
+.btn:active {
+  filter: brightness(0.92);
+}
+.btn.ghost {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid #ddd3c4;
+}
+.login .sp,
+main .sp {
+  flex: none;
+  height: 12px;
+}
+.login form .btn {
+  margin-top: 6px;
+}
+.link {
+  display: block;
+  width: 100%;
+  margin-top: 18px;
+  padding: 10px;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.centro {
+  text-align: center;
+}
+h3.sec {
+  margin: 26px 0 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.lista {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+/* -----------------------------------------------------------------------------
+   Botão grande de emitir: o caminho principal do app.
+   ----------------------------------------------------------------------------- */
+.btn.emitir {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-height: 76px;
+  font-size: 20px;
+  border-radius: 18px;
+}
+.btn.emitir small {
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+/* Números do início (faturado, notas no mês, próxima guia). */
+.numeros {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin: 14px 0 6px;
+}
+.numeros > * {
+  display: grid;
+  gap: 2px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  text-align: left;
+  color: inherit;
+  font: inherit;
+}
+.numeros b {
+  font-size: 24px;
+  font-weight: 300;
+  color: var(--olive);
+}
+.numeros span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Barra do limite do MEI. */
+.limite {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  margin: 8px 0;
+}
+.limite p {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.limite .barra {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--soft);
+  overflow: hidden;
+}
+.limite .barra i {
+  display: block;
+  height: 100%;
+  background: var(--sage);
+}
+.limite.perto .barra i {
+  background: var(--warn);
+}
+.limite.passou .barra i {
+  background: var(--bad);
+}
+.limite small {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+}
+
+/* Aviso de destaque (teste grátis, nota recusada, primeira nota). */
+.aviso {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--soft);
+  margin: 10px 0;
+  font-size: 14px;
+}
+.aviso b {
+  display: block;
+  margin-bottom: 2px;
+}
+.aviso.ruim {
+  border-left: 4px solid var(--bad);
+}
+
+/* -----------------------------------------------------------------------------
+   Passo a passo de emitir: uma pergunta por tela, opções grandes para o polegar.
+   ----------------------------------------------------------------------------- */
+.passos {
+  display: flex;
+  gap: 6px;
+  margin: 4px 0 18px;
+}
+.passos i {
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--line);
+}
+.passos i.feito {
+  background: var(--deep);
+}
+.pergunta {
+  font-size: 26px;
+  font-weight: 300;
+  margin: 0 0 6px;
+}
+.opcoes {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0;
+}
+.opcao {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.opcao b {
+  font-size: 17px;
+  font-weight: 700;
+}
+.opcao span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.opcao:focus-visible,
+.opcao:hover {
+  border-color: var(--deep);
+}
+.valor-grande input {
+  font-size: 32px;
+  font-weight: 300;
+  text-align: center;
+}
+
+/* Resumo antes de emitir. */
+.resumo {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  margin: 12px 0;
+}
+.resumo .frase {
+  font-size: 18px;
+  margin: 0 0 10px;
+}
+.resumo .total {
+  font-size: 34px;
+  font-weight: 300;
+  color: var(--olive);
+}
+details.tecnico {
+  margin: 10px 0 16px;
+  font-size: 14px;
+}
+details.tecnico summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--muted);
+}
+label.marcar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+  font-size: 14px;
+}
+
+/* Ações dentro da folha de detalhes da nota. */
+.acoes-nota {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+.motivo-tecnico {
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.codigo-barras {
+  font-size: 13px;
+  word-break: break-all;
+  padding: 10px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+}
+
+/* Mês da lista de notas. */
+.mes {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  text-align: center;
+  margin: 12px 0 4px;
+}
+.mes .btn {
+  min-height: 40px;
+  padding: 0;
+}

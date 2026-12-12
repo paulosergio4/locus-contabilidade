@@ -16,7 +16,8 @@
     "test:banco": "bash testes/banco/rodar.sh",
     "servir": "npx --yes http-server web -p 8080 -c-1",
     "vendor": "node ferramentas/copiar-vendor.js",
-    "visual:ponto": "node testes/visual/telas-ponto.mjs"
+    "visual:ponto": "node testes/visual/telas-ponto.mjs",
+    "visual:nota": "node testes/visual/telas-nota.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
