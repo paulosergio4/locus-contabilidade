@@ -141,3 +141,30 @@ fieldset.dias label {
   border-radius: 999px;
   font-size: 13px;
 }
+
+/* Espelho do mês. */
+.mes {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  text-align: center;
+  margin: 12px 0 4px;
+}
+.mes .btn {
+  min-height: 40px;
+  padding: 0;
+}
+.item.dia .vl {
+  display: grid;
+  justify-items: end;
+}
+.item.dia small.mais {
+  color: var(--good);
+}
+.item.dia small.menos {
+  color: var(--bad);
+}
+.assinado {
+  color: var(--good);
+  font-weight: 600;
+}

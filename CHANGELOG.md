@@ -12,6 +12,8 @@ Formato: o que mudou, do mais novo para o mais antigo. Versões seguem `maior.me
 - Convite do funcionário por código de 8 letras e números, enviado pelo WhatsApp.
 - App do Lócus Ponto em `web/ponto/`: entrada e cadastro da empresa, bater ponto com localização e
   comprovante, painel do dia, equipe e escalas, ajustes e conta. Testes das contas e fotos das telas.
+- Espelho do mês com banco de horas, extras e faltas (contando ajustes aprovados), assinatura do
+  funcionário guardada no banco e planilha para a folha.
 
 ## 0.2.0 · 16/11/2026
 

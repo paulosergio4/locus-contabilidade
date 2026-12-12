@@ -43,5 +43,5 @@ Contas (horas, atraso, escala do dia) ficam em `web/ponto/js/calculo.js`, testad
 1. Supabase → Project Settings → API → **Exposed schemas**: adicionar `ecossistema`.
 2. Supabase → Authentication → **permitir cadastro** (hoje fechado por causa do escritório, ver decisão 0005).
    Quem se cadastra pelo Ponto ganha perfil de cliente sem empresa no escritório e não vê nada lá.
-3. Próximas etapas: comprovante em PDF assinado, espelho do mês, banco de horas com os ajustes aprovados,
-   AFD/AEJ, foto opcional, aparelho fixo, registro no INPI.
+3. Próximas etapas: comprovante em PDF assinado, AFD/AEJ, atestados com foto, foto opcional na batida,
+   aparelho fixo e registro no INPI.

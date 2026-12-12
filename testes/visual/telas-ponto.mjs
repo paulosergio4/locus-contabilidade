@@ -45,8 +45,8 @@ const saida = process.argv[2] ?? "/tmp/telas-ponto";
 const navegador = await chromium.launch();
 const erros = [];
 const cenarios = [
-  ["dono", ["hoje", "equipe", "ajustes", "bater", "conta"]],
-  ["funcionario", ["bater", "ajustes", "conta"]],
+  ["dono", ["hoje", "equipe", "espelho", "espelho/x/p1", "ajustes", "conta"]],
+  ["funcionario", ["bater", "espelho", "ajustes", "conta"]],
 ];
 for (const [papel, telas] of cenarios) {
   for (const [nome, viewport] of [
@@ -63,7 +63,7 @@ for (const [papel, telas] of cenarios) {
       const texto = await pagina.locator("#view").innerText();
       if (/Não deu para abrir/.test(texto)) erros.push(`${papel}/${tela}: ${texto.slice(0, 200)}`);
       await pagina.screenshot({
-        path: `${saida}/${papel}-${nome}-${tela}.png`,
+        path: `${saida}/${papel}-${nome}-${tela.replaceAll("/", "_")}.png`,
         fullPage: nome === "celular",
       });
     }

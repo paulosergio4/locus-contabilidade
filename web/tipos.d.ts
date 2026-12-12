@@ -146,6 +146,7 @@ export interface PontoFuncionario {
   admissao: string | null;
   ativo: boolean;
   convite_codigo: string | null;
+  criado_em?: string;
 }
 
 export interface PontoEscala {

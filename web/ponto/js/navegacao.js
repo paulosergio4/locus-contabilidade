@@ -16,6 +16,7 @@ import * as hoje from "./telas/hoje.js";
 import * as equipe from "./telas/equipe.js";
 import * as ajustes from "./telas/ajustes.js";
 import * as conta from "./telas/conta.js";
+import * as espelho from "./telas/espelho.js";
 
 /**
  * @typedef {{ parametro: string | null, sinal: AbortSignal }} Contexto
@@ -25,7 +26,7 @@ import * as conta from "./telas/conta.js";
  */
 
 /** @type {Record<string, ModuloTela>} */
-const TELAS = { bater, hoje, equipe, ajustes, conta };
+const TELAS = { bater, hoje, equipe, ajustes, conta, espelho };
 
 /** Abas que a pessoa vê: [rota, texto, ícone]. Gestor que também é funcionário vê as duas coisas. */
 function abas() {
@@ -33,6 +34,7 @@ function abas() {
   const lista = [];
   if (ehGestor()) lista.push(["hoje", "Hoje", "home"], ["equipe", "Equipe", "users"]);
   if (estado.eu) lista.push(["bater", "Bater ponto", "relogio"]);
+  if (ehGestor() || estado.eu) lista.push(["espelho", ehGestor() ? "Mês" : "Espelho", "cal"]);
   lista.push(["ajustes", "Ajustes", "check"], ["conta", "Conta", "pessoa"]);
   return lista;
 }

@@ -266,3 +266,51 @@ do $$ begin
   end;
 end $$;
 commit;
+
+-- ------------------------------------------------- espelho assinado -----
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'F', true);
+select hash as hash_espelho from ecossistema.assinar_espelho(:'conta1', date_trunc('month', current_date)::date, '{"trabalhado": 480}') \gset
+do $$ begin
+  begin
+    perform ecossistema.assinar_espelho((select conta_id from ecossistema.ponto_funcionarios limit 1), date_trunc('month', current_date)::date, '{}');
+    raise exception 'FALHOU: assinou o mesmo mês duas vezes';
+  exception when unique_violation then null;
+  end;
+  begin
+    perform ecossistema.assinar_espelho((select conta_id from ecossistema.ponto_funcionarios limit 1), (current_date + interval '2 months')::date, '{}');
+    raise exception 'FALHOU: assinou mês que não começou';
+  exception when invalid_parameter_value then null;
+  end;
+  begin
+    update ecossistema.ponto_espelhos set totais = '{}';
+    raise exception 'FALHOU: funcionário alterou espelho';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+commit;
+
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'G', true);
+do $$ begin
+  if (select count(*) from ecossistema.ponto_espelhos) <> 0 then raise exception 'FALHOU: colega vê espelho de outro'; end if;
+end $$;
+commit;
+
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'D', true);
+do $$ begin
+  if (select count(*) from ecossistema.ponto_espelhos) <> 1 then raise exception 'FALHOU: dona não vê o espelho assinado'; end if;
+end $$;
+commit;
+
+do $$ begin
+  begin
+    delete from ecossistema.ponto_espelhos;
+    raise exception 'FALHOU: espelho apagado';
+  exception when insufficient_privilege then null;
+  end;
+end $$;

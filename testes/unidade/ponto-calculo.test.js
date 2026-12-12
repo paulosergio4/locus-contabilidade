@@ -11,6 +11,10 @@ import {
   nomeDaBatida,
   situacaoAgora,
   trabalhaNoDia,
+  diasDoMes,
+  horasMinutos,
+  espelhoDoMes,
+  csvDaFolha,
 } from "../../web/ponto/js/calculo.js";
 
 /** @type {import("../../web/ponto/js/calculo.js").Escala} */
@@ -94,4 +98,95 @@ test("situacaoAgora mostra atraso só depois da tolerância", () => {
 test("cpfMascarado esconde o meio", () => {
   assert.equal(cpfMascarado("12345678901"), "123.***.***-01");
   assert.equal(cpfMascarado("123"), "");
+});
+
+test("diasDoMes e horasMinutos", () => {
+  assert.equal(diasDoMes(2027, 2).length, 28);
+  assert.equal(diasDoMes(2026, 12).at(-1), "2026-12-31");
+  assert.equal(horasMinutos(465), "07:45");
+  assert.equal(horasMinutos(-90), "-01:30");
+});
+
+test("espelhoDoMes soma horas, extras, faltas e ajustes aprovados", () => {
+  // Dezembro/2026: dia 14 (seg) normal, 15 (ter) 1h extra, 16 (qua) falta, 17 (qui) esqueceu a entrada.
+  /** @param {number} dia @param {string} hora @param {string} [id] */
+  const b = (dia, hora, id) => ({
+    id,
+    marcado_em: new Date(`2026-12-${dia}T${hora}:00-03:00`).toISOString(),
+  });
+  const batidas = [
+    b(14, "08:00"),
+    b(14, "12:00"),
+    b(14, "13:00"),
+    b(14, "17:00"),
+    b(15, "08:00"),
+    b(15, "12:00"),
+    b(15, "13:00"),
+    b(15, "18:00"),
+    b(17, "12:00"),
+    b(17, "13:00"),
+    b(17, "17:00"),
+    b(17, "13:01", "duplicada"),
+  ];
+  const ajustes = [
+    {
+      tipo: /** @type {const} */ ("incluir"),
+      horario: new Date("2026-12-17T08:00:00-03:00").toISOString(),
+      marcacao_id: null,
+      situacao: /** @type {const} */ ("aprovado"),
+    },
+    {
+      tipo: /** @type {const} */ ("desconsiderar"),
+      horario: null,
+      marcacao_id: "duplicada",
+      situacao: /** @type {const} */ ("aprovado"),
+    },
+    {
+      tipo: /** @type {const} */ ("incluir"),
+      horario: new Date("2026-12-14T07:00:00-03:00").toISOString(),
+      marcacao_id: null,
+      situacao: /** @type {const} */ ("recusado"),
+    },
+  ];
+  const { dias, totais } = espelhoDoMes({
+    ano: 2026,
+    mes: 12,
+    escala: COMERCIAL,
+    batidas,
+    ajustes,
+    hoje: new Date("2026-12-18T09:00:00-03:00"),
+  });
+  /** @param {string} d */
+  const dia = (d) => dias.find((x) => x.dia === `2026-12-${d}`);
+  assert.equal(dia("14")?.saldo, 0);
+  assert.equal(dia("15")?.saldo, 60);
+  assert.equal(dia("16")?.falta, true);
+  assert.equal(dia("17")?.trabalhado, 480);
+  assert.equal(dia("17")?.batidas.filter((x) => x.ajuste).length, 1);
+  assert.equal(dias.at(-1)?.dia, "2026-12-18");
+  assert.equal(totais.extras, 60);
+  assert.ok(totais.faltas >= 1);
+  const desdeDia14 = espelhoDoMes({
+    ano: 2026,
+    mes: 12,
+    escala: COMERCIAL,
+    batidas,
+    ajustes,
+    hoje: new Date("2026-12-18T09:00:00-03:00"),
+    inicio: "2026-12-14",
+  });
+  assert.equal(desdeDia14.totais.faltas, 1);
+});
+
+test("csvDaFolha monta a planilha com ponto e vírgula", () => {
+  const csv = csvDaFolha("2026-12", [
+    {
+      nome: "Fábio; Souza",
+      cpf: "52998224725",
+      totais: { previsto: 480, trabalhado: 540, saldo: 60, extras: 60, devidas: 0, faltas: 0 },
+    },
+  ]);
+  const [cab, linha] = csv.split("\r\n");
+  assert.ok(cab.startsWith("Competência;Funcionário"));
+  assert.equal(linha, '2026-12;"Fábio; Souza";52998224725;08:00;09:00;01:00;00:00;01:00;0');
 });

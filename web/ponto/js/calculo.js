@@ -145,3 +145,129 @@ export function cpfMascarado(cpf) {
   if (d.length !== 11) return "";
   return `${d.slice(0, 3)}.***.***-${d.slice(9)}`;
 }
+
+/* -------------------------------------------------------------- espelho -- */
+
+/**
+ * @typedef {{ tipo: "incluir" | "desconsiderar", horario: string | null, marcacao_id: string | null,
+ *   situacao: "pendente" | "aprovado" | "recusado" }} Ajuste
+ * @typedef {{ id?: string, marcado_em: string }} BatidaComId
+ * @typedef {{ marcado_em: string, ajuste: boolean }} BatidaDoEspelho
+ * @typedef {{ dia: string, batidas: BatidaDoEspelho[], trabalhado: number, previsto: number,
+ *   saldo: number, falta: boolean }} DiaDoEspelho
+ * @typedef {{ trabalhado: number, previsto: number, saldo: number, extras: number, devidas: number,
+ *   faltas: number }} TotaisDoEspelho
+ */
+
+/**
+ * Todos os dias de um mês: (2026, 2) → ["2026-02-01", ..., "2026-02-28"].
+ * @param {number} ano
+ * @param {number} mes 1 a 12
+ */
+export function diasDoMes(ano, mes) {
+  const total = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
+  const prefixo = `${ano}-${String(mes).padStart(2, "0")}`;
+  return Array.from({ length: total }, (_, i) => `${prefixo}-${String(i + 1).padStart(2, "0")}`);
+}
+
+/**
+ * Minutos com sinal para "HH:MM": 465 → "07:45", -90 → "-01:30".
+ * @param {number} minutos
+ */
+export function horasMinutos(minutos) {
+  const m = Math.round(minutos);
+  const abs = Math.abs(m);
+  const texto = `${String(Math.floor(abs / 60)).padStart(2, "0")}:${String(abs % 60).padStart(2, "0")}`;
+  return m < 0 ? `-${texto}` : texto;
+}
+
+/**
+ * Espelho de ponto do mês de um funcionário.
+ * - Batidas originais nunca somem: as desconsideradas por ajuste aprovado só deixam de contar.
+ * - Ajuste "incluir" aprovado entra como batida marcada de ajuste.
+ * - Saldo do dia = trabalhado - previsto. Dias futuros não contam. Hoje conta só o que já foi feito.
+ * Dias antes do início (admissão ou cadastro) não contam como falta.
+ * @param {{ ano: number, mes: number, escala: Escala | null, batidas: BatidaComId[], ajustes: Ajuste[],
+ *   hoje?: Date, inicio?: string | null }} dados
+ * @returns {{ dias: DiaDoEspelho[], totais: TotaisDoEspelho }}
+ */
+export function espelhoDoMes({ ano, mes, escala, batidas, ajustes, hoje = new Date(), inicio = null }) {
+  const aprovados = ajustes.filter((a) => a.situacao === "aprovado");
+  const fora = new Set(aprovados.filter((a) => a.tipo === "desconsiderar").map((a) => a.marcacao_id));
+  /** @type {BatidaDoEspelho[]} */
+  const todas = [
+    ...batidas.filter((b) => !fora.has(b.id ?? "")).map((b) => ({ marcado_em: b.marcado_em, ajuste: false })),
+    ...aprovados
+      .filter((a) => a.tipo === "incluir" && a.horario)
+      .map((a) => ({ marcado_em: /** @type {string} */ (a.horario), ajuste: true })),
+  ].sort((a, b) => a.marcado_em.localeCompare(b.marcado_em));
+
+  const diaDeHoje = diaBR(hoje);
+  const dias = diasDoMes(ano, mes)
+    .filter((dia) => dia <= diaDeHoje && (!inicio || dia >= inicio.slice(0, 10)))
+    .map((dia) => {
+      const doDia = todas.filter((b) => diaBR(b.marcado_em) === dia);
+      // Turno aberto em dia passado não conta até a meia-noite: sem saída, só soma os pares fechados.
+      const fechadas = dia < diaDeHoje && doDia.length % 2 === 1 ? doDia.slice(0, -1) : doDia;
+      const trabalhado = minutosTrabalhados(fechadas, hoje);
+      const previsto = escala && trabalhaNoDia(escala, dia) && dia < diaDeHoje ? jornadaPrevista(escala) : 0;
+      return {
+        dia,
+        batidas: doDia,
+        trabalhado,
+        previsto,
+        saldo: previsto || dia < diaDeHoje ? trabalhado - previsto : 0,
+        falta: previsto > 0 && doDia.length === 0,
+      };
+    });
+
+  const totais = dias.reduce(
+    (t, d) => ({
+      trabalhado: t.trabalhado + d.trabalhado,
+      previsto: t.previsto + d.previsto,
+      saldo: t.saldo + d.saldo,
+      extras: t.extras + Math.max(0, d.saldo),
+      devidas: t.devidas + Math.max(0, -d.saldo),
+      faltas: t.faltas + (d.falta ? 1 : 0),
+    }),
+    { trabalhado: 0, previsto: 0, saldo: 0, extras: 0, devidas: 0, faltas: 0 },
+  );
+  return { dias, totais };
+}
+
+/**
+ * Planilha (CSV com ponto e vírgula, como o Excel brasileiro abre) com as horas do mês para a folha.
+ * @param {string} competencia AAAA-MM
+ * @param {Array<{ nome: string, cpf: string, totais: TotaisDoEspelho }>} linhas
+ */
+export function csvDaFolha(competencia, linhas) {
+  /** @param {string} v */
+  const celula = (v) => (/[;"\n]/.test(v) ? `"${v.replaceAll('"', '""')}"` : v);
+  const cabecalho = [
+    "Competência",
+    "Funcionário",
+    "CPF",
+    "Previstas",
+    "Trabalhadas",
+    "Extras",
+    "Devidas",
+    "Saldo",
+    "Faltas",
+  ];
+  const corpo = linhas.map(({ nome, cpf, totais: t }) =>
+    [
+      competencia,
+      nome,
+      cpf,
+      horasMinutos(t.previsto),
+      horasMinutos(t.trabalhado),
+      horasMinutos(t.extras),
+      horasMinutos(t.devidas),
+      horasMinutos(t.saldo),
+      String(t.faltas),
+    ]
+      .map(celula)
+      .join(";"),
+  );
+  return [cabecalho.join(";"), ...corpo].join("\r\n");
+}

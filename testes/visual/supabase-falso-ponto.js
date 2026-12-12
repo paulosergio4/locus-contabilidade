@@ -88,6 +88,7 @@
         hash: "a".repeat(64),
       },
     ],
+    ponto_espelhos: [],
     ponto_ajustes: [
       {
         id: "a1",
@@ -102,6 +103,26 @@
       },
     ],
   };
+  // Dias anteriores do mês: jornada completa, com 1 hora extra em dias pares.
+  const diaHoje = Number(hoje.slice(8));
+  for (let d = 1; d < diaHoje; d += 1) {
+    const dia = `${hoje.slice(0, 8)}${String(d).padStart(2, "0")}`;
+    const saida = d % 2 ? "16:00" : "17:00";
+    if (d === 3) continue; // um dia de falta
+    for (const h of ["07:00", "11:00", "12:00", saida]) {
+      db.ponto_marcacoes.push({
+        id: id(),
+        conta_id: CONTA,
+        funcionario_id: "p1",
+        nsr: 0,
+        marcado_em: new Date(`${dia}T${h}:00-03:00`).toISOString(),
+        origem: "celular",
+        fora_da_area: false,
+        distancia_metros: 8,
+        hash: "d".repeat(64),
+      });
+    }
+  }
   let nsr = 1;
 
   function consulta(tabela) {
@@ -119,6 +140,14 @@
       },
       eq(c, v) {
         filtros.push((l) => String(l[c]) === String(v));
+        return q;
+      },
+      in(c, vs) {
+        filtros.push((l) => vs.includes(l[c]));
+        return q;
+      },
+      lt(c, v) {
+        filtros.push((l) => l[c] < v);
         return q;
       },
       gte(c, v) {
@@ -198,6 +227,16 @@
             };
             db.ponto_marcacoes.push(m);
             return { data: m, error: null };
+          }
+          if (nome === "assinar_espelho") {
+            const e = {
+              funcionario_id: "p1",
+              competencia: args.p_competencia,
+              assinado_em: new Date().toISOString(),
+              hash: "c".repeat(64),
+            };
+            db.ponto_espelhos.push(e);
+            return { data: e, error: null };
           }
           if (nome === "decidir_ajuste") {
             const a = db.ponto_ajustes.find((x) => x.id === args.p_ajuste);
