@@ -29,7 +29,7 @@ export const LIMITE_MEI_CENTAVOS = 8_100_000;
  * @param {string | null | undefined} plano
  */
 export function limiteDoPlano(plano) {
-  return plano === "empresa" ? 50 : 15;
+  return plano === "empresa" ? 50 : 5;
 }
 
 /**

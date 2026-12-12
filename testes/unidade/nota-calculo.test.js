@@ -14,8 +14,8 @@ import {
 } from "../../web/nota/js/calculo.js";
 
 test("limite de notas por plano (igual ao banco)", () => {
-  assert.equal(limiteDoPlano("mei"), 15);
-  assert.equal(limiteDoPlano("inicial"), 15);
+  assert.equal(limiteDoPlano("mei"), 5);
+  assert.equal(limiteDoPlano("inicial"), 5);
   assert.equal(limiteDoPlano("empresa"), 50);
 });
 

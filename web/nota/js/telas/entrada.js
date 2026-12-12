@@ -234,7 +234,7 @@ export function mostrarBoasVindas(aoEntrar) {
   pintar(
     caixa(),
     html`<h3 id="login-titulo">Vamos cadastrar a sua empresa</h3>
-      <p>Você só digita o CNPJ. O resto a gente busca na Receita. São 30 dias grátis, sem cartão.</p>
+      <p>Você só digita o CNPJ. O resto a gente busca na Receita. A primeira nota é grátis, sem cartão.</p>
       <button type="button" class="btn" id="cadastrar">Cadastrar pelo CNPJ</button>
       ${minhas.map(
         (c) =>
@@ -323,7 +323,7 @@ function mostrarConfirmacao(aoEntrar, cnpj, dados, contaExistente) {
         <p class="s">Regime: <b>${nomeDoRegime(dados.regime)}</b></p>
       </div>
       <p class="s">
-        ${dados.regime === "mei" ? "Plano Lócus Nota MEI: R$ 29,90 por mês depois do teste, até 15 notas por mês." : "Plano Lócus Nota Empresa: R$ 49,90 por mês depois do teste, até 50 notas por mês."}
+        ${dados.regime === "mei" ? "A primeira nota é grátis. Depois, plano Lócus Nota MEI: R$ 29,90 por mês, até 5 notas por mês." : "A primeira nota é grátis. Depois, plano Lócus Nota Empresa: R$ 49,90 por mês, até 50 notas por mês."}
       </p>
       <button type="button" class="btn" id="comecar">Está certo, começar</button>
       <p class="erro-form" role="alert" id="erro-comecar"></p>

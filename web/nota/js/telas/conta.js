@@ -1,5 +1,5 @@
 /**
- * Conta: empresa aberta, plano e teste grátis, dados usados nas notas (o gestor edita),
+ * Conta: empresa aberta, plano e nota grátis de teste, dados usados nas notas (o gestor edita),
  * certificado digital, troca de empresa, ajuda pelo WhatsApp, tema e sair.
  */
 import { CONFIG } from "../../../compartilhado/js/config.js";
@@ -148,7 +148,7 @@ export async function montar(_ctx) {
     <h3 class="sec">Plano</h3>
     ${linha("Plano", `${nomeDoPlano(a?.plano)} · até ${limiteDoPlano(a?.plano)} notas por mês`)}
     ${linha("Situação", a ? SITUACAO[a.situacao] : "")}
-    ${a?.situacao === "teste" ? linha("Teste grátis até", dataBR(a.teste_ate)) : ""}
+    ${a?.situacao === "teste" ? linha("Teste grátis", "a primeira nota") : ""}
     ${linha("Certificado digital", certificado ? `${certificado.titular}, vale até ${dataBR(certificado.valido_ate)}` : "não enviado")}
     ${ehGestor() ? html`<button type="button" class="btn ghost" id="certificado">${certificado ? "Trocar certificado" : "Enviar certificado"}</button>` : ""}
 

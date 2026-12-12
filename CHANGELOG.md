@@ -19,6 +19,8 @@ Formato: o que mudou, do mais novo para o mais antigo. Versões seguem `maior.me
   em português simples, clientes, serviços e produtos, guias e conta. Migração `20261212225627_ecossistema_nota.sql`
   (aplicada no Supabase em 12/12/2026) com testes de acesso em `testes/banco/ecossistema-nota.sql`. A emissão de verdade liga
   quando o fornecedor da API de notas for escolhido.
+- Lócus Nota MEI passa a ter 5 notas por mês (R$ 29,90), e o teste grátis vira uma nota grátis (migração
+  `20261212232500_ecossistema_nota_teste_uma_nota.sql`).
 
 ## 0.2.0 · 16/11/2026
 

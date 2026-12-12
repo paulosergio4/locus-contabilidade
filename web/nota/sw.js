@@ -4,7 +4,7 @@
  * vão sempre direto para o servidor.
  * Ao mudar qualquer arquivo do app, aumente a VERSAO para os aparelhos atualizarem.
  */
-const VERSAO = "locus-nota-v2";
+const VERSAO = "locus-nota-v3";
 const ARQUIVOS = [
   "./",
   "./index.html",

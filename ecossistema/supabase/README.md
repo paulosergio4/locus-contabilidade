@@ -35,11 +35,11 @@ Testar antes de aplicar: `npm run test:banco` (aplica escritório e Ecossistema 
 ## Regras do Lócus Nota no banco
 
 - O app só insere o pedido. O gatilho `nota_preparar` confere a assinatura e o plano, soma o valor dos itens,
-  limpa o CPF/CNPJ do cliente, marca nota extra acima do limite (15 no MEI, 50 no Empresa) e coloca na fila.
+  limpa o CPF/CNPJ do cliente, marca nota extra acima do limite (5 no MEI, 50 no Empresa) e coloca na fila. No teste grátis só passa uma nota (recusada não conta).
 - Nota de produto só no plano Empresa, com CPF/CNPJ do cliente e NCM em cada item.
 - Nota não é alterada nem apagada pelo app. Cancelar é um pedido (`nota_pedir_cancelamento`, só gestor, motivo
   com pelo menos 15 letras); quem cancela é o servidor.
-- `nota_comecar` liga o Nota numa empresa (nova ou que já usa o Ponto) com 30 dias grátis e plano pelo regime.
+- `nota_comecar` liga o Nota numa empresa (nova ou que já usa o Ponto) com uma nota grátis de teste e plano pelo regime.
 
 ## Regras da Portaria 671 já no banco
 

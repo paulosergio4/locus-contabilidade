@@ -8,7 +8,15 @@ import { dataBR, reais } from "../../../compartilhado/js/formatos.js";
 import { html } from "../../../compartilhado/js/html.js";
 import { item, pill, vazio } from "../../../app/js/componentes.js";
 import { db } from "../banco.js";
-import { SITUACOES, inicioDoAno, inicioDoMes, limiteDoPlano, resumo, usoDoLimiteMei } from "../calculo.js";
+import {
+  SITUACOES,
+  inicioDoAno,
+  inicioDoMes,
+  limiteDoPlano,
+  nomeDoPlano,
+  resumo,
+  usoDoLimiteMei,
+} from "../calculo.js";
 import { contaId, estado, nomeDaEmpresa } from "../estado.js";
 
 /**
@@ -71,7 +79,9 @@ export async function montar(_ctx) {
     <p class="s">${nomeDaEmpresa()}</p>
     ${
       assinatura?.situacao === "teste"
-        ? html`<div class="aviso"><b>Teste grátis até ${dataBR(assinatura.teste_ate)}</b>Use à vontade. Não pedimos cartão agora.</div>`
+        ? ano.quantidade === 0
+          ? html`<div class="aviso"><b>Sua primeira nota é grátis</b>Emita para testar. Não pedimos cartão agora.</div>`
+          : html`<div class="aviso"><b>Você já usou a nota grátis</b>Para continuar emitindo, assine o ${nomeDoPlano(assinatura.plano)}: fale com a Lócus pelo WhatsApp.</div>`
         : ""
     }
     ${

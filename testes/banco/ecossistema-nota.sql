@@ -28,6 +28,9 @@ do $$ begin
   if (select plano from ecossistema.assinaturas where produto = 'nota') <> 'mei' then
     raise exception 'FALHOU: MEI não ficou no plano mei';
   end if;
+  if (select teste_ate from ecossistema.assinaturas where produto = 'nota') is not null then
+    raise exception 'FALHOU: teste do Nota ainda tem data de fim';
+  end if;
 end $$;
 
 insert into ecossistema.nota_empresas (conta_id, regime, cnae, municipio, municipio_ibge, uf, servico_codigo)
@@ -102,17 +105,14 @@ do $$ declare v_conta uuid := (select id from ecossistema.contas limit 1); begin
   end;
 end $$;
 
--- Plano MEI: 15 notas no mês. A 16ª sai normalmente, marcada como extra.
-insert into ecossistema.nota_emitidas (conta_id, itens)
-select :'salao', '[{"descricao": "Corte", "quantidade": 1, "valor_unitario_centavos": 5000}]'
-from generate_series(1, 14);
+-- Teste grátis = uma nota só. A segunda é recusada até assinar.
 do $$ begin
-  if exists (select 1 from ecossistema.nota_emitidas where extra) then raise exception 'FALHOU: nota extra antes do limite'; end if;
-end $$;
-insert into ecossistema.nota_emitidas (conta_id, itens)
-values (:'salao', '[{"descricao": "Corte", "quantidade": 1, "valor_unitario_centavos": 5000}]');
-do $$ begin
-  if (select count(*) from ecossistema.nota_emitidas where extra) <> 1 then raise exception 'FALHOU: 16ª nota não virou extra'; end if;
+  begin
+    insert into ecossistema.nota_emitidas (conta_id, itens)
+    values ((select id from ecossistema.contas limit 1), '[{"descricao": "Corte", "quantidade": 1, "valor_unitario_centavos": 5000}]');
+    raise exception 'FALHOU: emitiu a segunda nota no teste';
+  exception when check_violation then null;
+  end;
 end $$;
 
 -- Guias e certificado: só leitura.
@@ -141,6 +141,24 @@ set local role service_role;
 update ecossistema.nota_emitidas set situacao = 'autorizada', numero = '1', autorizada_em = now() where id = :'nota1';
 insert into ecossistema.nota_guias (conta_id, tipo, competencia, valor_centavos, vencimento)
 values (:'salao', 'das_mei', '2026-12-01', 8105, '2027-01-20');
+update ecossistema.assinaturas set situacao = 'ativa' where conta_id = :'salao' and produto = 'nota';
+commit;
+
+-- ------------------------------------- MEI assinou: 5 notas no mês, depois extra -----
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'M', true);
+insert into ecossistema.nota_emitidas (conta_id, itens)
+select :'salao', '[{"descricao": "Corte", "quantidade": 1, "valor_unitario_centavos": 5000}]'
+from generate_series(1, 4);
+do $$ begin
+  if exists (select 1 from ecossistema.nota_emitidas where extra) then raise exception 'FALHOU: nota extra antes do limite'; end if;
+end $$;
+insert into ecossistema.nota_emitidas (conta_id, itens)
+values (:'salao', '[{"descricao": "Corte", "quantidade": 1, "valor_unitario_centavos": 5000}]');
+do $$ begin
+  if (select count(*) from ecossistema.nota_emitidas where extra) <> 1 then raise exception 'FALHOU: 6ª nota não virou extra'; end if;
+end $$;
 commit;
 
 -- ---------------------------------------------- ajudante (funcionária) -----
@@ -149,7 +167,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub', :'A', true);
 
 do $$ begin
-  if (select count(*) from ecossistema.nota_emitidas) <> 16 then raise exception 'FALHOU: ajudante não vê as notas da conta'; end if;
+  if (select count(*) from ecossistema.nota_emitidas) <> 6 then raise exception 'FALHOU: ajudante não vê as notas da conta'; end if;
   if (select count(*) from ecossistema.nota_guias) <> 1 then raise exception 'FALHOU: ajudante não vê a guia'; end if;
 end $$;
 
