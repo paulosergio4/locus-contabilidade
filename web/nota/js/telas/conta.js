@@ -110,8 +110,8 @@ function abrirDados() {
 function abrirCertificado() {
   abrirFolha(html`<h3 class="t">Certificado digital</h3>
     <p class="s">
-      A nota de produto (NF-e) precisa do certificado digital A1 da empresa (arquivo .pfx). A nota de serviço do MEI
-      não precisa.
+      Para o app emitir as notas pela empresa, a Receita e a Sefaz pedem o certificado digital A1 da empresa (arquivo
+      .pfx). Vale para a nota de serviço e para a de produto, inclusive no MEI.
     </p>
     <p class="s">
       Por segurança, o arquivo e a senha vão direto para o emissor de notas e nunca ficam no celular. Fale com a Lócus
@@ -149,8 +149,8 @@ export async function montar(_ctx) {
     ${linha("Plano", `${nomeDoPlano(a?.plano)} · até ${limiteDoPlano(a?.plano)} notas por mês`)}
     ${linha("Situação", a ? SITUACAO[a.situacao] : "")}
     ${a?.situacao === "teste" ? linha("Teste grátis até", dataBR(a.teste_ate)) : ""}
-    ${planoEmpresa() ? linha("Certificado digital", certificado ? `${certificado.titular}, vale até ${dataBR(certificado.valido_ate)}` : "não enviado") : ""}
-    ${planoEmpresa() && ehGestor() ? html`<button type="button" class="btn ghost" id="certificado">${certificado ? "Trocar certificado" : "Enviar certificado"}</button>` : ""}
+    ${linha("Certificado digital", certificado ? `${certificado.titular}, vale até ${dataBR(certificado.valido_ate)}` : "não enviado")}
+    ${ehGestor() ? html`<button type="button" class="btn ghost" id="certificado">${certificado ? "Trocar certificado" : "Enviar certificado"}</button>` : ""}
 
     <h3 class="sec">Aparelho</h3>
     ${
