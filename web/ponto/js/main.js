@@ -10,7 +10,7 @@ import { aplicarTema, avisar, prepararFolha, temaSalvo } from "../../compartilha
 import { db, mensagemDeErro } from "./banco.js";
 import { carregarEstado, estado } from "./estado.js";
 import { iniciarNavegacao, recarregar } from "./navegacao.js";
-import { mostrarBoasVindas, mostrarEmPreparacao, mostrarEntrada } from "./telas/entrada.js";
+import { mostrarBoasVindas, mostrarEmPreparacao, mostrarEntrada, mostrarNovaSenha } from "./telas/entrada.js";
 
 const app = () => /** @type {HTMLElement} */ (document.getElementById("app"));
 let navegacaoLigada = false;
@@ -36,6 +36,11 @@ async function iniciar() {
   if (!supabaseConfigurado()) return mostrarEmPreparacao();
   prepararFolha();
   db().auth.onAuthStateChange((evento) => {
+    if (evento === "PASSWORD_RECOVERY") {
+      app().hidden = true;
+      mostrarNovaSenha(abrirApp);
+      return;
+    }
     if (evento === "SIGNED_OUT") {
       app().hidden = true;
       estado.perfil = null;

@@ -60,7 +60,8 @@ export function mostrarEntrada(aoEntrar) {
       </form>
       <div class="sp"></div>
       <p class="s">Primeira vez aqui?</p>
-      <button type="button" class="btn ghost" id="ir-criar">Criar meu acesso</button>`,
+      <button type="button" class="btn ghost" id="ir-criar">Criar meu acesso</button>
+      <button type="button" class="link" id="esqueci">Esqueci minha senha</button>`,
   );
   const form = ligar(
     "form-entrar",
@@ -78,6 +79,78 @@ export function mostrarEntrada(aoEntrar) {
   form.querySelector('input[type="email"]')?.setAttribute("autocomplete", "username");
   form.querySelector('input[type="password"]')?.setAttribute("autocomplete", "current-password");
   document.getElementById("ir-criar")?.addEventListener("click", () => mostrarCriarAcesso(aoEntrar));
+  document.getElementById("esqueci")?.addEventListener("click", () => mostrarEsqueci(aoEntrar));
+}
+
+/** Endereço desta página: o link do e-mail volta para o mesmo Ponto que a pessoa está usando. */
+const estaPagina = () => `${location.origin}${location.pathname}`;
+
+/**
+ * Esqueci minha senha: manda um e-mail com o link para criar uma senha nova.
+ * @param {() => Promise<void>} aoEntrar
+ */
+function mostrarEsqueci(aoEntrar) {
+  pintar(
+    caixa(),
+    html`<h3 id="login-titulo">Esqueci minha senha</h3>
+      <p>Digite o seu e-mail. Vamos mandar um link para você criar uma senha nova.</p>
+      <form id="form-esqueci" novalidate>
+        ${campo({ nome: "email", rotulo: "E-mail", tipo: "email", obrigatorio: true, modo: "email" })}
+        <button class="btn" type="submit">Mandar o link</button>
+        <p class="erro-form" role="alert"></p>
+      </form>
+      <button type="button" class="link" id="voltar-entrar">Voltar</button>`,
+  );
+  ligar(
+    "form-esqueci",
+    (d) => (!d.email ? "Digite o seu e-mail." : null),
+    async (d) => {
+      const { error } = await db().auth.resetPasswordForEmail(d.email.toLowerCase(), {
+        redirectTo: estaPagina(),
+      });
+      if (error) throw error;
+      avisar("Pronto: se esse e-mail tiver acesso, o link chega em alguns minutos. Olhe também o spam.");
+      mostrarEntrada(aoEntrar);
+    },
+  );
+  document.getElementById("voltar-entrar")?.addEventListener("click", () => mostrarEntrada(aoEntrar));
+}
+
+/**
+ * Senha nova: aparece quando a pessoa abre o link do e-mail de "Esqueci minha senha".
+ * @param {() => Promise<void>} aoEntrar
+ */
+export function mostrarNovaSenha(aoEntrar) {
+  secao().hidden = false;
+  pintar(
+    caixa(),
+    html`<h3 id="login-titulo">Crie uma senha nova</h3>
+      <p>Depois disso você já entra direto.</p>
+      <form id="form-nova-senha" novalidate>
+        ${campo({ nome: "senha", rotulo: "Senha nova", tipo: "password", obrigatorio: true, dica: "pelo menos 8 caracteres" })}
+        ${campo({ nome: "senha2", rotulo: "Digite a senha de novo", tipo: "password", obrigatorio: true })}
+        <button class="btn" type="submit">Salvar senha</button>
+        <p class="erro-form" role="alert"></p>
+      </form>`,
+  );
+  const form = ligar(
+    "form-nova-senha",
+    (d) => {
+      if (!d.senha || d.senha.length < 8) return "A senha precisa ter pelo menos 8 caracteres.";
+      if (d.senha !== d.senha2) return "As duas senhas não estão iguais. Digite de novo.";
+      return null;
+    },
+    async (d) => {
+      const { error } = await db().auth.updateUser({ password: d.senha });
+      if (error) throw error;
+      avisar("Senha nova salva.");
+      secao().hidden = true;
+      await aoEntrar();
+    },
+  );
+  form
+    .querySelectorAll('input[type="password"]')
+    .forEach((i) => i.setAttribute("autocomplete", "new-password"));
 }
 
 /**
@@ -114,6 +187,10 @@ function mostrarCriarAcesso(aoEntrar) {
         options: { data: { nome: d.nome }, emailRedirectTo: `${CONFIG.urlApp.replace(/app\/$/, "")}ponto/` },
       });
       if (error) throw error;
+      // E-mail que já tem acesso: o Supabase não avisa com erro, só devolve o usuário sem identidades.
+      if (data.user && data.user.identities?.length === 0) {
+        throw new Error("Esse e-mail já tem acesso. Volte e toque em Entrar, ou em Esqueci minha senha.");
+      }
       if (!data.session) {
         avisar("Quase lá: confirme o e-mail que acabamos de mandar e depois entre.");
         return mostrarEntrada(aoEntrar);
