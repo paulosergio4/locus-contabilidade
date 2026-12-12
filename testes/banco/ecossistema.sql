@@ -219,3 +219,50 @@ do $$ begin
   end;
 end $$;
 commit;
+
+-- ------------------------------------------------- convite por código -----
+\set N '00000000-0000-0000-0000-0000000000f3'
+insert into auth.users (id, email, raw_user_meta_data) values (:'N', 'nina@padaria.test', '{"nome": "Nina"}');
+
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'D', true);
+insert into ecossistema.ponto_funcionarios (conta_id, nome, cpf) values (:'conta1', 'Nina Alves', '55566677788')
+returning convite_codigo as codigo \gset
+commit;
+
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'N', true);
+do $$ begin
+  begin
+    perform ecossistema.aceitar_convite('ZZZZZZZZ');
+    raise exception 'FALHOU: código errado foi aceito';
+  exception when invalid_parameter_value then null;
+  end;
+end $$;
+select ecossistema.aceitar_convite(lower(:'codigo')) = :'conta1' as aceito \gset
+\if :aceito
+\else
+  do $$ begin raise exception 'FALHOU: convite não devolveu a conta certa'; end $$;
+\endif
+do $$ begin
+  if (select count(*) from ecossistema.ponto_funcionarios) <> 1 then raise exception 'FALHOU: Nina não se vê como funcionária'; end if;
+  if (select convite_codigo from ecossistema.ponto_funcionarios) is not null then raise exception 'FALHOU: código não foi apagado'; end if;
+end $$;
+select nsr as nsr_nina from ecossistema.bater_ponto(:'conta1') \gset
+commit;
+
+-- Código usado não serve de novo.
+select set_config('teste.codigo', :'codigo', false);
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'X', true);
+do $$ begin
+  begin
+    perform ecossistema.aceitar_convite(current_setting('teste.codigo', true));
+    raise exception 'FALHOU: código usado aceito de novo';
+  exception when invalid_parameter_value then null;
+  end;
+end $$;
+commit;

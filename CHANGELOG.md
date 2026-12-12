@@ -9,6 +9,9 @@ Formato: o que mudou, do mais novo para o mais antigo. Versões seguem `maior.me
 - Lócus Ponto no banco: configuração, escalas, funcionários, batidas com NSR e hash encadeado que nunca mudam,
   e pedidos de ajuste aprovados pelo gestor.
 - `npm run test:banco` testa também as regras de acesso do Ecossistema.
+- Convite do funcionário por código de 8 letras e números, enviado pelo WhatsApp.
+- App do Lócus Ponto em `web/ponto/`: entrada e cadastro da empresa, bater ponto com localização e
+  comprovante, painel do dia, equipe e escalas, ajustes e conta. Testes das contas e fotos das telas.
 
 ## 0.2.0 · 16/11/2026
 

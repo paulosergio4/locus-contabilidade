@@ -1,0 +1,223 @@
+/**
+ * Telas de entrada do Lócus Ponto, feitas para quem nunca usou o app:
+ * - Entrar ou criar acesso (e-mail e senha);
+ * - Boas-vindas para quem ainda não tem empresa: "Sou o dono" (cadastra a empresa
+ *   pelo CNPJ) ou "Recebi um código" (o gerente mandou pelo WhatsApp).
+ */
+import { CONFIG } from "../../../compartilhado/js/config.js";
+import { cnpjValido, cpfValido, soDigitos } from "../../../compartilhado/js/formatos.js";
+import { html, pintar } from "../../../compartilhado/js/html.js";
+import { avisar, comCarregando } from "../../../compartilhado/js/ui.js";
+import { campo, lerFormulario } from "../../../app/js/componentes.js";
+import { db, mensagemDeErro } from "../banco.js";
+
+const caixa = () => /** @type {HTMLElement} */ (document.getElementById("login-conteudo"));
+const secao = () => /** @type {HTMLElement} */ (document.getElementById("login"));
+
+/** @param {HTMLFormElement} form @param {string} texto */
+function erro(form, texto) {
+  /** @type {HTMLElement} */ (form.querySelector(".erro-form")).textContent = texto;
+}
+
+/**
+ * Liga um formulário: confere, roda a tarefa com o botão em "carregando" e mostra o erro.
+ * @param {string} id
+ * @param {(dados: Record<string, string>) => string | null} conferir devolve a mensagem de erro, ou null
+ * @param {(dados: Record<string, string>) => Promise<void>} tarefa
+ */
+function ligar(id, conferir, tarefa) {
+  const form = /** @type {HTMLFormElement} */ (document.getElementById(id));
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const dados = lerFormulario(form);
+    const problema = conferir(dados);
+    if (problema) return erro(form, problema);
+    erro(form, "");
+    try {
+      await comCarregando(form.querySelector('button[type="submit"]'), () => tarefa(dados));
+    } catch (x) {
+      erro(form, mensagemDeErro(x));
+    }
+  });
+  return form;
+}
+
+/**
+ * Entrar com e-mail e senha.
+ * @param {() => Promise<void>} aoEntrar
+ */
+export function mostrarEntrada(aoEntrar) {
+  secao().hidden = false;
+  pintar(
+    caixa(),
+    html`<h3 id="login-titulo">Lócus Ponto</h3>
+      <p>O ponto da sua empresa no celular, simples e dentro da lei.</p>
+      <form id="form-entrar" novalidate>
+        ${campo({ nome: "email", rotulo: "E-mail", tipo: "email", obrigatorio: true, modo: "email" })}
+        ${campo({ nome: "senha", rotulo: "Senha", tipo: "password", obrigatorio: true })}
+        <button class="btn" type="submit">Entrar</button>
+        <p class="erro-form" role="alert"></p>
+      </form>
+      <div class="sp"></div>
+      <p class="s">Primeira vez aqui?</p>
+      <button type="button" class="btn ghost" id="ir-criar">Criar meu acesso</button>`,
+  );
+  const form = ligar(
+    "form-entrar",
+    (d) => (!d.email || !d.senha ? "Preencha e-mail e senha." : null),
+    async (d) => {
+      const { error } = await db().auth.signInWithPassword({
+        email: d.email.toLowerCase(),
+        password: d.senha,
+      });
+      if (error) throw error;
+      secao().hidden = true;
+      await aoEntrar();
+    },
+  );
+  form.querySelector('input[type="email"]')?.setAttribute("autocomplete", "username");
+  form.querySelector('input[type="password"]')?.setAttribute("autocomplete", "current-password");
+  document.getElementById("ir-criar")?.addEventListener("click", () => mostrarCriarAcesso(aoEntrar));
+}
+
+/**
+ * Criar acesso: nome, e-mail e senha. Serve para o dono e para o funcionário.
+ * @param {() => Promise<void>} aoEntrar
+ */
+function mostrarCriarAcesso(aoEntrar) {
+  pintar(
+    caixa(),
+    html`<h3 id="login-titulo">Criar meu acesso</h3>
+      <p>Leva um minuto. Depois você cadastra a empresa ou usa o código que o seu gerente mandou.</p>
+      <form id="form-criar" novalidate>
+        ${campo({ nome: "nome", rotulo: "Seu nome", obrigatorio: true, max: 120 })}
+        ${campo({ nome: "email", rotulo: "E-mail", tipo: "email", obrigatorio: true, modo: "email" })}
+        ${campo({ nome: "senha", rotulo: "Crie uma senha", tipo: "password", obrigatorio: true, dica: "pelo menos 8 caracteres" })}
+        <button class="btn" type="submit">Criar acesso</button>
+        <p class="erro-form" role="alert"></p>
+      </form>
+      <button type="button" class="btn ghost" id="voltar-entrar">Já tenho acesso</button>`,
+  );
+  const form = ligar(
+    "form-criar",
+    (d) => {
+      if (!d.nome || !d.email || !d.senha) return "Preencha nome, e-mail e senha.";
+      if (d.senha.length < 8) return "A senha precisa ter pelo menos 8 caracteres.";
+      return null;
+    },
+    async (d) => {
+      const { data, error } = await db().auth.signUp({
+        email: d.email.toLowerCase(),
+        password: d.senha,
+        options: { data: { nome: d.nome }, emailRedirectTo: `${CONFIG.urlApp.replace(/app\/$/, "")}ponto/` },
+      });
+      if (error) throw error;
+      if (!data.session) {
+        avisar("Quase lá: confirme o e-mail que acabamos de mandar e depois entre.");
+        return mostrarEntrada(aoEntrar);
+      }
+      secao().hidden = true;
+      await aoEntrar();
+    },
+  );
+  form.querySelector('input[type="password"]')?.setAttribute("autocomplete", "new-password");
+  document.getElementById("voltar-entrar")?.addEventListener("click", () => mostrarEntrada(aoEntrar));
+}
+
+/**
+ * Quem entrou mas ainda não tem empresa escolhe o caminho.
+ * @param {() => Promise<void>} aoEntrar
+ */
+export function mostrarBoasVindas(aoEntrar) {
+  secao().hidden = false;
+  pintar(
+    caixa(),
+    html`<h3 id="login-titulo">Bem-vindo ao Lócus Ponto</h3>
+      <p>Como você vai usar o ponto?</p>
+      <button type="button" class="btn" id="sou-dono">Sou o dono ou gerente: cadastrar a empresa</button>
+      <div class="sp"></div>
+      <button type="button" class="btn ghost" id="tenho-codigo">Sou funcionário: tenho um código</button>
+      <div class="sp"></div>
+      <button type="button" class="btn ghost" id="sair">Sair</button>`,
+  );
+  document.getElementById("sou-dono")?.addEventListener("click", () => mostrarCadastroEmpresa(aoEntrar));
+  document.getElementById("tenho-codigo")?.addEventListener("click", () => mostrarCodigo(aoEntrar));
+  document.getElementById("sair")?.addEventListener("click", () => db().auth.signOut());
+}
+
+/** @param {() => Promise<void>} aoEntrar */
+function mostrarCadastroEmpresa(aoEntrar) {
+  pintar(
+    caixa(),
+    html`<h3 id="login-titulo">Sua empresa</h3>
+      <p>Você ganha 30 dias grátis para testar. Não pedimos cartão agora.</p>
+      <form id="form-empresa" novalidate>
+        ${campo({ nome: "documento", rotulo: "CNPJ (ou CPF, se for pessoa física)", obrigatorio: true, modo: "numeric" })}
+        ${campo({ nome: "razao", rotulo: "Nome da empresa", obrigatorio: true, max: 200 })}
+        <button class="btn" type="submit">Cadastrar e começar</button>
+        <p class="erro-form" role="alert"></p>
+      </form>
+      <button type="button" class="btn ghost" id="voltar">Voltar</button>`,
+  );
+  ligar(
+    "form-empresa",
+    (d) => {
+      const doc = soDigitos(d.documento);
+      if (!(doc.length === 14 ? cnpjValido(doc) : cpfValido(doc))) return "Confira o CNPJ ou CPF.";
+      if (!d.razao || d.razao.length < 2) return "Informe o nome da empresa.";
+      return null;
+    },
+    async (d) => {
+      const { error } = await db().rpc("criar_conta", {
+        p_razao_social: d.razao,
+        p_documento: soDigitos(d.documento),
+        p_produtos: ["ponto"],
+      });
+      if (error) throw error;
+      avisar("Empresa cadastrada. Agora cadastre a sua equipe.");
+      secao().hidden = true;
+      location.hash = "#/equipe";
+      await aoEntrar();
+    },
+  );
+  document.getElementById("voltar")?.addEventListener("click", () => mostrarBoasVindas(aoEntrar));
+}
+
+/** @param {() => Promise<void>} aoEntrar */
+function mostrarCodigo(aoEntrar) {
+  pintar(
+    caixa(),
+    html`<h3 id="login-titulo">Código do funcionário</h3>
+      <p>O seu gerente manda um código de 8 letras e números pelo WhatsApp.</p>
+      <form id="form-codigo" novalidate>
+        ${campo({ nome: "codigo", rotulo: "Código", obrigatorio: true, max: 8, dica: "ex.: K7M2Q9XA" })}
+        <button class="btn" type="submit">Entrar na empresa</button>
+        <p class="erro-form" role="alert"></p>
+      </form>
+      <button type="button" class="btn ghost" id="voltar">Voltar</button>`,
+  );
+  ligar(
+    "form-codigo",
+    (d) => (/^[A-Za-z0-9]{8}$/.test(d.codigo) ? null : "O código tem 8 letras e números."),
+    async (d) => {
+      const { error } = await db().rpc("aceitar_convite", { p_codigo: d.codigo });
+      if (error) throw error;
+      avisar("Pronto! Agora você já pode bater o ponto.");
+      secao().hidden = true;
+      location.hash = "#/bater";
+      await aoEntrar();
+    },
+  );
+  document.getElementById("voltar")?.addEventListener("click", () => mostrarBoasVindas(aoEntrar));
+}
+
+/** Mensagem quando o app ainda não foi ligado ao Supabase. */
+export function mostrarEmPreparacao() {
+  secao().hidden = false;
+  pintar(
+    caixa(),
+    html`<h3 id="login-titulo">O Lócus Ponto está quase pronto.</h3>
+      <p>Enquanto isso, fale com a Lócus pelo WhatsApp.</p>
+      <a class="btn" href="https://wa.me/${CONFIG.whatsapp}" rel="noopener">Falar no WhatsApp</a>`,
+  );
+}
