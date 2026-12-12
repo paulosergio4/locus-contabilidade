@@ -93,16 +93,18 @@ function mostrarCriarAcesso(aoEntrar) {
         ${campo({ nome: "nome", rotulo: "Seu nome", obrigatorio: true, max: 120 })}
         ${campo({ nome: "email", rotulo: "E-mail", tipo: "email", obrigatorio: true, modo: "email" })}
         ${campo({ nome: "senha", rotulo: "Crie uma senha", tipo: "password", obrigatorio: true, dica: "pelo menos 8 caracteres" })}
+        ${campo({ nome: "senha2", rotulo: "Digite a senha de novo", tipo: "password", obrigatorio: true })}
         <button class="btn" type="submit">Criar acesso</button>
         <p class="erro-form" role="alert"></p>
       </form>
-      <button type="button" class="btn ghost" id="voltar-entrar">Já tenho acesso</button>`,
+      <button type="button" class="link" id="voltar-entrar">Já tenho acesso</button>`,
   );
   const form = ligar(
     "form-criar",
     (d) => {
       if (!d.nome || !d.email || !d.senha) return "Preencha nome, e-mail e senha.";
       if (d.senha.length < 8) return "A senha precisa ter pelo menos 8 caracteres.";
+      if (d.senha !== d.senha2) return "As duas senhas não estão iguais. Digite de novo.";
       return null;
     },
     async (d) => {
@@ -120,7 +122,7 @@ function mostrarCriarAcesso(aoEntrar) {
       await aoEntrar();
     },
   );
-  form.querySelector('input[type="password"]')?.setAttribute("autocomplete", "new-password");
+  form.querySelectorAll('input[type="password"]').forEach((i) => i.setAttribute("autocomplete", "new-password"));
   document.getElementById("voltar-entrar")?.addEventListener("click", () => mostrarEntrada(aoEntrar));
 }
 
