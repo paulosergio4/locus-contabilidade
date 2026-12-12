@@ -1,0 +1,20 @@
+{
+  "name": "locus-nota-emissor",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lócus Nota: servidor que envia a nota de serviço ao Sistema Nacional da NFS-e e guarda o PDF.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "scripts": {
+    "rodar": "node js/rodar.js",
+    "uma-vez": "node js/rodar.js --uma-vez",
+    "guardar-certificado": "node js/guardar-certificado.js",
+    "test": "node --test \"testes/*.test.js\""
+  },
+  "dependencies": {
+    "open-nfse": "0.12.2",
+    "pg": "^8.23.1"
+  }
+}

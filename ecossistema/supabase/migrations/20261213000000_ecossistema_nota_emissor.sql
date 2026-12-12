@@ -1,0 +1,111 @@
+-- =============================================================================
+-- Ecossistema · Lócus Nota: o emissor (servidor que manda a nota ao governo)
+-- Decisão do Paulo (12/12/2026): a nota de serviço sai direto pelo Sistema Nacional
+-- da NFS-e (API pública e grátis), sem fornecedor. Quem envia é o emissor
+-- (ecossistema/emissor/), que se conecta direto no banco com um usuário de servidor.
+--
+-- O que esta migração cria:
+--   * cofre do certificado A1 de cada empresa (arquivo e senha cifrados pelo emissor;
+--     a chave fica só no servidor, nunca no banco);
+--   * numeração da DPS por CNPJ e série (o governo recusa número repetido);
+--   * pendências de envio (quando a rede ou o governo falham, a nota assinada espera aqui);
+--   * bucket "notas" para o PDF e o XML, que o cliente baixa por link temporário.
+-- Nada disso é visível para o app: só o servidor lê e escreve.
+-- =============================================================================
+
+create table ecossistema_privado.nota_certificados_cofre (
+  conta_id uuid primary key references ecossistema.contas (id) on delete cascade,
+  cnpj text not null check (cnpj ~ '^[0-9]{14}$'),
+  -- base64 de (iv 12 bytes | etiqueta 16 bytes | dados), AES-256-GCM.
+  pfx_cifrado text not null,
+  senha_cifrada text not null,
+  atualizado_em timestamptz not null default now()
+);
+comment on table ecossistema_privado.nota_certificados_cofre is
+  'Certificado A1 de cada empresa, cifrado pelo emissor. A chave fica só no servidor.';
+
+create table ecossistema_privado.nota_dps_numero (
+  cnpj text not null check (cnpj ~ '^[0-9]{14}$'),
+  serie text not null check (serie ~ '^[0-9]{1,5}$'),
+  ultimo bigint not null default 0 check (ultimo >= 0),
+  primary key (cnpj, serie)
+);
+
+-- Próximo número da DPS. Atômico: duas emissões ao mesmo tempo nunca pegam o mesmo número.
+create or replace function ecossistema_privado.nota_proximo_dps(p_cnpj text, p_serie text)
+returns bigint
+language sql
+set search_path = ''
+as $$
+  insert into ecossistema_privado.nota_dps_numero as n (cnpj, serie, ultimo)
+  values (p_cnpj, p_serie, 1)
+  on conflict (cnpj, serie) do update set ultimo = n.ultimo + 1
+  returning ultimo;
+$$;
+
+create table ecossistema_privado.nota_pendentes (
+  id text primary key,
+  nota_id uuid references ecossistema.nota_emitidas (id) on delete set null,
+  conteudo jsonb not null,
+  criado_em timestamptz not null default now()
+);
+comment on table ecossistema_privado.nota_pendentes is
+  'Envios que falharam por rede ou instabilidade do governo. O emissor tenta de novo.';
+
+-- Ninguém do app chega nessas tabelas. O esquema privado é usável pelo app só para as
+-- funções de checagem; por isso a trava fica explícita em cada objeto novo.
+alter table ecossistema_privado.nota_certificados_cofre enable row level security;
+alter table ecossistema_privado.nota_dps_numero enable row level security;
+alter table ecossistema_privado.nota_pendentes enable row level security;
+revoke all on ecossistema_privado.nota_certificados_cofre,
+  ecossistema_privado.nota_dps_numero, ecossistema_privado.nota_pendentes
+  from public, anon, authenticated;
+revoke all on function ecossistema_privado.nota_proximo_dps(text, text) from public, anon, authenticated;
+
+-- Usuário do emissor: entra só com senha própria (criada à mão no painel, nunca aqui)
+-- e só mexe no que precisa. Sem login até alguém definir a senha.
+do $$
+begin
+  if not exists (select 1 from pg_roles where rolname = 'locus_emissor') then
+    create role locus_emissor nologin;
+  end if;
+end;
+$$;
+grant usage on schema ecossistema, ecossistema_privado to locus_emissor;
+grant select on ecossistema.nota_empresas, ecossistema.contas to locus_emissor;
+grant select, update on ecossistema.nota_emitidas to locus_emissor;
+grant select, insert, update on ecossistema.nota_certificados to locus_emissor;
+grant select, insert, update, delete on ecossistema_privado.nota_certificados_cofre,
+  ecossistema_privado.nota_dps_numero, ecossistema_privado.nota_pendentes to locus_emissor;
+grant execute on function ecossistema_privado.nota_proximo_dps(text, text) to locus_emissor;
+create policy "emissor: tudo" on ecossistema_privado.nota_certificados_cofre
+  for all to locus_emissor using (true) with check (true);
+create policy "emissor: tudo" on ecossistema_privado.nota_dps_numero
+  for all to locus_emissor using (true) with check (true);
+create policy "emissor: tudo" on ecossistema_privado.nota_pendentes
+  for all to locus_emissor using (true) with check (true);
+create policy "emissor: ler" on ecossistema.nota_emitidas
+  for select to locus_emissor using (true);
+create policy "emissor: gravar resultado" on ecossistema.nota_emitidas
+  for update to locus_emissor using (true) with check (true);
+create policy "emissor: ler" on ecossistema.nota_empresas
+  for select to locus_emissor using (true);
+create policy "emissor: ler" on ecossistema.contas
+  for select to locus_emissor using (true);
+create policy "emissor: certificado" on ecossistema.nota_certificados
+  for all to locus_emissor using (true) with check (true);
+
+-- PDF e XML das notas: bucket privado, caminho <conta>/<nota>.pdf|.xml.
+-- Quem é da empresa baixa por link temporário; só o servidor grava.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('notas', 'notas', false, 5242880, array['application/pdf', 'application/xml', 'text/xml'])
+on conflict (id) do nothing;
+
+create policy "notas: ver as da própria empresa"
+on storage.objects for select to authenticated
+using (
+  bucket_id = 'notas'
+  and ecossistema_privado.eh_membro(
+    case when split_part(name, '/', 1) ~ '^[0-9a-f-]{36}$' then split_part(name, '/', 1)::uuid end
+  )
+);
