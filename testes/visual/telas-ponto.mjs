@@ -77,6 +77,17 @@ for (const [papel, telas] of cenarios) {
       if (!/Comprovante de ponto/.test(folha)) erros.push("bater: comprovante não apareceu");
       await pagina.screenshot({ path: `${saida}/funcionario-celular-comprovante.png` });
     }
+    // Telas de entrada (quem ainda não tem empresa e quem ainda não entrou).
+    if (papel === "dono" && nome === "celular") {
+      for (const funcao of ["mostrarBoasVindas", "mostrarEntrada"]) {
+        await pagina.evaluate(async (f) => {
+          const m = await import("/ponto/js/telas/entrada.js");
+          m[f](async () => {});
+        }, funcao);
+        await pagina.waitForTimeout(300);
+        await pagina.screenshot({ path: `${saida}/entrada-${funcao}.png` });
+      }
+    }
     await pagina.close();
   }
 }

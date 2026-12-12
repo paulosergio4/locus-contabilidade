@@ -137,8 +137,7 @@ export function mostrarBoasVindas(aoEntrar) {
       <button type="button" class="btn" id="sou-dono">Sou o dono ou gerente: cadastrar a empresa</button>
       <div class="sp"></div>
       <button type="button" class="btn ghost" id="tenho-codigo">Sou funcionário: tenho um código</button>
-      <div class="sp"></div>
-      <button type="button" class="btn ghost" id="sair">Sair</button>`,
+      <button type="button" class="link" id="sair">Sair</button>`,
   );
   document.getElementById("sou-dono")?.addEventListener("click", () => mostrarCadastroEmpresa(aoEntrar));
   document.getElementById("tenho-codigo")?.addEventListener("click", () => mostrarCodigo(aoEntrar));
@@ -157,7 +156,7 @@ function mostrarCadastroEmpresa(aoEntrar) {
         <button class="btn" type="submit">Cadastrar e começar</button>
         <p class="erro-form" role="alert"></p>
       </form>
-      <button type="button" class="btn ghost" id="voltar">Voltar</button>`,
+      <button type="button" class="link" id="voltar">Voltar</button>`,
   );
   ligar(
     "form-empresa",
@@ -194,7 +193,7 @@ function mostrarCodigo(aoEntrar) {
         <button class="btn" type="submit">Entrar na empresa</button>
         <p class="erro-form" role="alert"></p>
       </form>
-      <button type="button" class="btn ghost" id="voltar">Voltar</button>`,
+      <button type="button" class="link" id="voltar">Voltar</button>`,
   );
   ligar(
     "form-codigo",

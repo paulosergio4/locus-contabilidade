@@ -62,8 +62,7 @@ export async function montar(_ctx) {
         ["auto", "Igual ao celular"],
       ],
     })}
-    <div class="sp"></div>
-    <button type="button" class="btn ghost" id="sair">Sair deste aparelho</button>
+    <button type="button" class="link" id="sair">Sair deste aparelho</button>
     <p class="s centro">Lócus Ponto · registro de ponto por programa (Portaria MTP 671/2021)</p>`;
   return {
     conteudo,
