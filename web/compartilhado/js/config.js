@@ -8,7 +8,7 @@ export const CONFIG = Object.freeze({
   supabaseUrl: "https://cksyhdpqxxrxyjwsprgj.supabase.co",
   supabaseChave: "sb_publishable_qTis3aDISQci4cNhu985QA_fe_bnKLB",
   /** Endereço do app, usado nos links enviados por e-mail. */
-  urlApp: "https://paulosergio4.github.io/locus-contabilidade/app/",
+  urlApp: "https://contabilidadelocus.com.br/app/",
   whatsapp: "5537000000000",
 });
 
