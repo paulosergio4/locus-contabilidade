@@ -3,13 +3,51 @@
  * de uma), situação do teste grátis, tema e sair.
  */
 import { html } from "../../../compartilhado/js/html.js";
-import { aplicarTema, temaSalvo } from "../../../compartilhado/js/ui.js";
-import { campo, linha, recarregarTela } from "../../../app/js/componentes.js";
-import { dataBR } from "../../../compartilhado/js/formatos.js";
-import { db } from "../banco.js";
-import { ehGestor, estado, nomeDaEmpresa, trocarConta } from "../estado.js";
+import {
+  abrirFolha,
+  aplicarTema,
+  avisar,
+  comCarregando,
+  fecharFolha,
+  temaSalvo,
+} from "../../../compartilhado/js/ui.js";
+import { campo, lerFormulario, linha, recarregarTela } from "../../../app/js/componentes.js";
+import { cpfValido, dataBR } from "../../../compartilhado/js/formatos.js";
+import { db, mensagemDeErro } from "../banco.js";
+import { carregarEstado, ehGestor, estado, nomeDaEmpresa, trocarConta } from "../estado.js";
+import { cpfMascarado } from "../calculo.js";
 
 const PAPEIS = { dono: "Dono", gerente: "Gerente", funcionario: "Funcionário" };
+
+/** Folha para colocar o CPF de quem criou o acesso antes de o CPF existir no cadastro. */
+function abrirCpf() {
+  abrirFolha(html`<h3 class="t">Entrar com CPF</h3>
+    <p class="s">Depois disso você pode entrar com o CPF ou com o e-mail.</p>
+    <form id="form-cpf" novalidate>
+      ${campo({ nome: "cpf", rotulo: "Seu CPF", obrigatorio: true, modo: "numeric" })}
+      <button class="btn" type="submit">Salvar CPF</button>
+      <p class="erro-form" role="alert"></p>
+    </form>`);
+  const form = /** @type {HTMLFormElement} */ (document.getElementById("form-cpf"));
+  const erro = /** @type {HTMLElement} */ (form.querySelector(".erro-form"));
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const { cpf } = lerFormulario(form);
+    if (!cpfValido(cpf)) return void (erro.textContent = "Confira o CPF.");
+    try {
+      await comCarregando(form.querySelector('button[type="submit"]'), async () => {
+        const { error } = await db().rpc("definir_cpf", { p_cpf: cpf });
+        if (error) throw error;
+      });
+      fecharFolha();
+      avisar("CPF salvo. Agora você pode entrar com ele.");
+      await carregarEstado();
+      recarregarTela();
+    } catch (x) {
+      erro.textContent = mensagemDeErro(x);
+    }
+  });
+}
 
 /**
  * @param {import("../navegacao.js").Contexto} _ctx
@@ -28,6 +66,7 @@ export async function montar(_ctx) {
   }
   const conteudo = html`<h2 class="t">Conta</h2>
     ${linha("Nome", estado.perfil?.nome)} ${linha("E-mail", estado.perfil?.email)}
+    ${estado.perfil?.cpf ? linha("CPF", cpfMascarado(estado.perfil.cpf)) : ""}
     ${linha("Empresa", nomeDaEmpresa())} ${linha("Seu papel", estado.conta ? PAPEIS[estado.conta.papel] : "")}
     ${assinatura?.situacao === "teste" ? linha("Teste grátis até", dataBR(assinatura.teste_ate)) : ""}
     ${
@@ -62,12 +101,18 @@ export async function montar(_ctx) {
         ["auto", "Igual ao celular"],
       ],
     })}
+    ${
+      estado.perfil?.cpf
+        ? ""
+        : html`<button type="button" class="btn ghost" id="por-cpf">Quero entrar com CPF</button>`
+    }
     <button type="button" class="link" id="sair">Sair deste aparelho</button>
     <p class="s centro">Lócus Ponto · registro de ponto por programa (Portaria MTP 671/2021)</p>`;
   return {
     conteudo,
     aoMontar(raiz, sinal) {
       raiz.querySelector("#sair")?.addEventListener("click", () => db().auth.signOut(), { signal: sinal });
+      raiz.querySelector("#por-cpf")?.addEventListener("click", abrirCpf, { signal: sinal });
       raiz
         .querySelector('select[name="tema"]')
         ?.addEventListener(

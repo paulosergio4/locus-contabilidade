@@ -128,6 +128,7 @@ export interface PontoPerfil {
   email: string;
   telefone: string | null;
   trocar_senha: boolean;
+  cpf: string | null;
 }
 
 export interface PontoMembro {

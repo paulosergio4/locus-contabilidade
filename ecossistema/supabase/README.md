@@ -5,23 +5,23 @@ mas em esquemas próprios: `ecossistema` (tabelas e funções chamadas pelo app)
 (funções auxiliares). Nada do escritório é alterado. O login (auth) é o mesmo.
 
 - `migrations/`: o banco inteiro, em ordem. Cada arquivo é uma mudança e nunca é editado depois de aplicado.
-- `functions/`: funções no servidor (ainda vazia).
+- `functions/`: funções no servidor. `ponto-entrar` deixa entrar com CPF e senha (troca o CPF pelo e-mail só no servidor; publicada com "Verify JWT" desligado).
 
 Testar antes de aplicar: `npm run test:banco` (aplica escritório e Ecossistema no mesmo banco e testa os dois).
 
 ## Tabelas
 
-| Tabela                | Guarda                                          | Quem lê                              | Quem escreve                                          |
-| --------------------- | ----------------------------------------------- | ------------------------------------ | ----------------------------------------------------- |
-| `perfis`              | Uma linha por login                             | A própria pessoa e quem divide conta | A própria pessoa (nome e telefone)                    |
-| `contas`              | Empresa assinante (CNPJ ou CPF)                 | Membros                              | Função `criar_conta`; gestor edita o nome             |
-| `conta_membros`       | Quem acessa a conta: dono, gerente, funcionário | Membros                              | Gestor (nunca cria outro dono)                        |
-| `assinaturas`         | Produto, plano e situação do pagamento          | Membros                              | Só o servidor                                         |
-| `ponto_configuracoes` | Formas de bater, local e raio da empresa        | Membros                              | Gestor                                                |
-| `ponto_escalas`       | Jornadas (semanal ou 12x36)                     | Membros                              | Gestor                                                |
-| `ponto_funcionarios`  | Funcionários, CPF e escala                      | Gestor; funcionário vê a si          | Gestor (desliga com `ativo`, não apaga)               |
-| `ponto_marcacoes`     | Batidas originais com NSR e hash                | Gestor; funcionário vê as suas       | Só a função `bater_ponto`; nunca mudam                |
-| `ponto_ajustes`       | Pedidos de correção                             | Gestor; funcionário vê os seus       | Funcionário pede; gestor decide pela `decidir_ajuste` |
+| Tabela                | Guarda                                          | Quem lê                              | Quem escreve                                             |
+| --------------------- | ----------------------------------------------- | ------------------------------------ | -------------------------------------------------------- |
+| `perfis`              | Uma linha por login (com CPF, para entrar)      | A própria pessoa e quem divide conta | A própria pessoa (nome, telefone; CPF por `definir_cpf`) |
+| `contas`              | Empresa assinante (CNPJ ou CPF)                 | Membros                              | Função `criar_conta`; gestor edita o nome                |
+| `conta_membros`       | Quem acessa a conta: dono, gerente, funcionário | Membros                              | Gestor (nunca cria outro dono)                           |
+| `assinaturas`         | Produto, plano e situação do pagamento          | Membros                              | Só o servidor                                            |
+| `ponto_configuracoes` | Formas de bater, local e raio da empresa        | Membros                              | Gestor                                                   |
+| `ponto_escalas`       | Jornadas (semanal ou 12x36)                     | Membros                              | Gestor                                                   |
+| `ponto_funcionarios`  | Funcionários, CPF e escala                      | Gestor; funcionário vê a si          | Gestor (desliga com `ativo`, não apaga)                  |
+| `ponto_marcacoes`     | Batidas originais com NSR e hash                | Gestor; funcionário vê as suas       | Só a função `bater_ponto`; nunca mudam                   |
+| `ponto_ajustes`       | Pedidos de correção                             | Gestor; funcionário vê os seus       | Funcionário pede; gestor decide pela `decidir_ajuste`    |
 
 "Gestor" = dono ou gerente da conta.
 
@@ -42,6 +42,6 @@ Testar antes de aplicar: `npm run test:banco` (aplica escritório e Ecossistema 
 
 ## Aplicado no projeto
 
-As 3 migrações foram aplicadas em 12/12/2026 no projeto `locus-contabilidade` pelo conector do Supabase. Os
+Todas as migrações desta pasta foram aplicadas em 12/12/2026 no projeto `locus-contabilidade` pelo conector do Supabase. Os
 nomes dos arquivos usam a mesma data e hora registradas no banco. Migrações novas do Ecossistema seguem o mesmo
 caminho (conector ou SQL Editor); o `supabase db push` só conhece a pasta `supabase/` do escritório.

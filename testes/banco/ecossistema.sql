@@ -314,3 +314,48 @@ do $$ begin
   exception when insufficient_privilege then null;
   end;
 end $$;
+
+-- ------------------------------------------------------ CPF no login -----
+-- 529.982.247-25 e 111.444.777-35 são CPFs de exemplo válidos.
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-00000000c0f1', 'ana@cpf.test', '{"nome": "Ana", "cpf": "529.982.247-25"}'),
+  ('00000000-0000-0000-0000-00000000c0f2', 'beto@cpf.test', '{"nome": "Beto", "cpf": "52998224725"}'),
+  ('00000000-0000-0000-0000-00000000c0f3', 'caio@cpf.test', '{"nome": "Caio", "cpf": "12345678900"}');
+do $$ begin
+  if (select cpf from ecossistema.perfis where email = 'ana@cpf.test') is distinct from '52998224725' then
+    raise exception 'FALHOU: CPF do cadastro não foi guardado';
+  end if;
+  if (select cpf from ecossistema.perfis where email = 'beto@cpf.test') is not null then
+    raise exception 'FALHOU: CPF repetido entrou em outro acesso';
+  end if;
+  if (select cpf from ecossistema.perfis where email = 'caio@cpf.test') is not null then
+    raise exception 'FALHOU: CPF inválido foi guardado';
+  end if;
+end $$;
+
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000c0f3', true);
+do $$ begin
+  begin
+    perform ecossistema.definir_cpf('529.982.247-25');
+    raise exception 'FALHOU: pegou o CPF de outra pessoa';
+  exception when unique_violation then null;
+  end;
+  begin
+    perform ecossistema.definir_cpf('111.111.111-11');
+    raise exception 'FALHOU: aceitou CPF inválido';
+  exception when invalid_parameter_value then null;
+  end;
+  perform ecossistema.definir_cpf('111.444.777-35');
+  update ecossistema.perfis set nome = 'Caio S.' where id = auth.uid();
+  if (select cpf from ecossistema.perfis where id = auth.uid()) <> '11144477735' then
+    raise exception 'FALHOU: não guardou o CPF em Conta';
+  end if;
+  begin
+    update ecossistema.perfis set cpf = '52998224725' where id = auth.uid();
+    raise exception 'FALHOU: mudou o CPF direto na tabela';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+commit;

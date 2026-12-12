@@ -34,7 +34,11 @@ export async function carregarEstado() {
     return;
   }
   const [perfil, membros] = await Promise.all([
-    db().from("perfis").select("id, nome, email, telefone, trocar_senha").eq("id", session.user.id).single(),
+    db()
+      .from("perfis")
+      .select("id, nome, email, telefone, trocar_senha, cpf")
+      .eq("id", session.user.id)
+      .single(),
     db()
       .from("conta_membros")
       .select("conta_id, papel, contas(razao_social, nome_fantasia, documento)")

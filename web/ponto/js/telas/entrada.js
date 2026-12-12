@@ -9,7 +9,7 @@ import { cnpjValido, cpfValido, soDigitos } from "../../../compartilhado/js/form
 import { html, pintar } from "../../../compartilhado/js/html.js";
 import { avisar, comCarregando } from "../../../compartilhado/js/ui.js";
 import { campo, lerFormulario } from "../../../app/js/componentes.js";
-import { db, mensagemDeErro } from "../banco.js";
+import { db, entrarComCpf, mensagemDeErro } from "../banco.js";
 
 const caixa = () => /** @type {HTMLElement} */ (document.getElementById("login-conteudo"));
 const secao = () => /** @type {HTMLElement} */ (document.getElementById("login"));
@@ -53,7 +53,7 @@ export function mostrarEntrada(aoEntrar) {
     html`<h3 id="login-titulo">Lócus Ponto</h3>
       <p>O ponto da sua empresa no celular, simples e dentro da lei.</p>
       <form id="form-entrar" novalidate>
-        ${campo({ nome: "email", rotulo: "E-mail", tipo: "email", obrigatorio: true, modo: "email" })}
+        ${campo({ nome: "login", rotulo: "CPF ou e-mail", obrigatorio: true })}
         ${campo({ nome: "senha", rotulo: "Senha", tipo: "password", obrigatorio: true })}
         <button class="btn" type="submit">Entrar</button>
         <p class="erro-form" role="alert"></p>
@@ -65,18 +65,27 @@ export function mostrarEntrada(aoEntrar) {
   );
   const form = ligar(
     "form-entrar",
-    (d) => (!d.email || !d.senha ? "Preencha e-mail e senha." : null),
+    (d) => {
+      if (!d.login || !d.senha) return "Preencha CPF (ou e-mail) e senha.";
+      if (!d.login.includes("@") && !cpfValido(d.login)) return "Confira o CPF. Ou use o seu e-mail.";
+      return null;
+    },
     async (d) => {
-      const { error } = await db().auth.signInWithPassword({
-        email: d.email.toLowerCase(),
-        password: d.senha,
-      });
-      if (error) throw error;
+      // Com "@" é e-mail; sem "@" é CPF (a função do servidor acha o e-mail).
+      if (d.login.includes("@")) {
+        const { error } = await db().auth.signInWithPassword({
+          email: d.login.trim().toLowerCase(),
+          password: d.senha,
+        });
+        if (error) throw error;
+      } else {
+        await entrarComCpf(soDigitos(d.login), d.senha);
+      }
       secao().hidden = true;
       await aoEntrar();
     },
   );
-  form.querySelector('input[type="email"]')?.setAttribute("autocomplete", "username");
+  form.querySelector('input[name="login"]')?.setAttribute("autocomplete", "username");
   form.querySelector('input[type="password"]')?.setAttribute("autocomplete", "current-password");
   document.getElementById("ir-criar")?.addEventListener("click", () => mostrarCriarAcesso(aoEntrar));
   document.getElementById("esqueci")?.addEventListener("click", () => mostrarEsqueci(aoEntrar));
@@ -164,6 +173,7 @@ function mostrarCriarAcesso(aoEntrar) {
       <p>Leva um minuto. Depois você cadastra a empresa ou usa o código que o seu gerente mandou.</p>
       <form id="form-criar" novalidate>
         ${campo({ nome: "nome", rotulo: "Seu nome", obrigatorio: true, max: 120 })}
+        ${campo({ nome: "cpf", rotulo: "CPF", obrigatorio: true, modo: "numeric", dica: "para entrar com CPF ou e-mail" })}
         ${campo({ nome: "email", rotulo: "E-mail", tipo: "email", obrigatorio: true, modo: "email" })}
         ${campo({ nome: "senha", rotulo: "Crie uma senha", tipo: "password", obrigatorio: true, dica: "pelo menos 8 caracteres" })}
         ${campo({ nome: "senha2", rotulo: "Digite a senha de novo", tipo: "password", obrigatorio: true })}
@@ -175,7 +185,8 @@ function mostrarCriarAcesso(aoEntrar) {
   const form = ligar(
     "form-criar",
     (d) => {
-      if (!d.nome || !d.email || !d.senha) return "Preencha nome, e-mail e senha.";
+      if (!d.nome || !d.cpf || !d.email || !d.senha) return "Preencha nome, CPF, e-mail e senha.";
+      if (!cpfValido(d.cpf)) return "Confira o CPF.";
       if (d.senha.length < 8) return "A senha precisa ter pelo menos 8 caracteres.";
       if (d.senha !== d.senha2) return "As duas senhas não estão iguais. Digite de novo.";
       return null;
@@ -184,7 +195,10 @@ function mostrarCriarAcesso(aoEntrar) {
       const { data, error } = await db().auth.signUp({
         email: d.email.toLowerCase(),
         password: d.senha,
-        options: { data: { nome: d.nome }, emailRedirectTo: `${CONFIG.urlApp.replace(/app\/$/, "")}ponto/` },
+        options: {
+          data: { nome: d.nome, cpf: soDigitos(d.cpf) },
+          emailRedirectTo: `${CONFIG.urlApp.replace(/app\/$/, "")}ponto/`,
+        },
       });
       if (error) throw error;
       // E-mail que já tem acesso: o Supabase não avisa com erro, só devolve o usuário sem identidades.
