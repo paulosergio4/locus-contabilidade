@@ -122,7 +122,9 @@ function mostrarCriarAcesso(aoEntrar) {
       await aoEntrar();
     },
   );
-  form.querySelectorAll('input[type="password"]').forEach((i) => i.setAttribute("autocomplete", "new-password"));
+  form
+    .querySelectorAll('input[type="password"]')
+    .forEach((i) => i.setAttribute("autocomplete", "new-password"));
   document.getElementById("voltar-entrar")?.addEventListener("click", () => mostrarEntrada(aoEntrar));
 }
 
