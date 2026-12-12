@@ -38,6 +38,9 @@ export function mensagemDeErro(erro) {
   const texto = erro && typeof erro === "object" && "message" in erro ? String(erro.message) : String(erro);
   if (/User already registered/i.test(texto)) return 'Esse e-mail já tem acesso. Use "Entrar".';
   if (/Signups not allowed/i.test(texto)) return "O cadastro ainda não está aberto. Fale com a Lócus.";
+  if (/rate limit|too many requests|over_email_send_rate_limit/i.test(texto))
+    return "Muitas tentativas seguidas. Espere uns minutos e tente de novo.";
+  if (/only request this after/i.test(texto)) return "Espere um minuto antes de pedir de novo.";
   if (/Invalid login credentials/i.test(texto)) return "E-mail ou senha não conferem.";
   if (/Email not confirmed/i.test(texto))
     return "Confirme o seu e-mail antes de entrar (veja a caixa de entrada).";
