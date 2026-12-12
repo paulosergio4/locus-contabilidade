@@ -1,0 +1,221 @@
+-- =============================================================================
+-- Testes do banco do Ecossistema Lócus (Lócus Ponto).
+-- Cada bloco entra como uma pessoa e confere o que ela pode e o que não pode.
+-- Um teste que falha interrompe tudo com a mensagem "FALHOU: ...".
+-- Pessoas: D = dono da empresa 1 · F = funcionário da empresa 1 ·
+--          G = funcionário 2 da empresa 1 · X = dono da empresa 2.
+-- =============================================================================
+\set D '00000000-0000-0000-0000-0000000000d1'
+\set F '00000000-0000-0000-0000-0000000000f1'
+\set G '00000000-0000-0000-0000-0000000000f2'
+\set X '00000000-0000-0000-0000-0000000000c1'
+
+insert into auth.users (id, email, raw_user_meta_data) values
+  (:'D', 'dona@padaria.test', '{"nome": "Dona"}'),
+  (:'F', 'fabio@padaria.test', '{"nome": "Fábio"}'),
+  (:'G', 'gina@padaria.test', '{"nome": "Gina"}'),
+  (:'X', 'xavier@mercado.test', '{"nome": "Xavier"}');
+
+-- ------------------------------------------------------- dona cria conta -----
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'D', true);
+
+select public.criar_conta('Padaria Um Ltda', '11.111.111/0001-11') as conta1 \gset
+
+do $$ begin
+  if (select count(*) from public.contas) <> 1 then raise exception 'FALHOU: dona não vê a conta criada'; end if;
+  if (select papel from public.conta_membros where usuario_id = auth.uid()) <> 'dono' then
+    raise exception 'FALHOU: quem cria a conta não virou dono';
+  end if;
+  if (select situacao from public.assinaturas) <> 'teste' then raise exception 'FALHOU: assinatura não começou em teste'; end if;
+  if (select documento from public.contas) <> '11111111000111' then raise exception 'FALHOU: CNPJ não foi limpo'; end if;
+end $$;
+
+-- Dona não muda a própria assinatura.
+do $$ begin
+  begin
+    update public.assinaturas set situacao = 'ativa';
+    raise exception 'FALHOU: dona mudou a assinatura';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+insert into public.ponto_configuracoes (conta_id, latitude, longitude, raio_metros)
+values (:'conta1', -19.2247, -45.0035, 200);
+insert into public.ponto_escalas (conta_id, nome, entrada, saida) values (:'conta1', 'Comercial', '08:00', '17:00')
+returning id as escala1 \gset
+insert into public.ponto_funcionarios (conta_id, usuario_id, nome, cpf, escala_id) values
+  (:'conta1', :'F', 'Fábio Souza', '12345678901', :'escala1'),
+  (:'conta1', :'G', 'Gina Lima', '98765432100', :'escala1');
+
+do $$ begin
+  if (select count(*) from public.conta_membros) <> 3 then raise exception 'FALHOU: funcionários não entraram na conta'; end if;
+end $$;
+commit;
+
+-- ------------------------------------------------- funcionário bate ponto -----
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'F', true);
+
+-- Dentro da área (na porta da empresa) e fora dela (uns 2 km).
+select nsr as nsr1, hash as hash1, fora_da_area as fora1
+from public.bater_ponto(:'conta1', -19.2248, -45.0036, 10) \gset
+select nsr as nsr2, hash_anterior as anterior2, fora_da_area as fora2
+from public.bater_ponto(:'conta1', -19.2400, -45.0200, 10) \gset
+
+\if :fora1
+  do $$ begin raise exception 'FALHOU: batida na porta marcada fora da área'; end $$;
+\endif
+do $$ begin
+  if (select count(*) from public.ponto_marcacoes) <> 2 then raise exception 'FALHOU: funcionário não vê as próprias batidas'; end if;
+  if (select count(*) from public.ponto_funcionarios) <> 1 then raise exception 'FALHOU: funcionário vê colegas'; end if;
+  if (select count(*) from public.ponto_configuracoes) <> 1 then raise exception 'FALHOU: funcionário não vê a configuração'; end if;
+end $$;
+
+-- Batida não é inserida direto, nem alterada, nem apagada.
+do $$ begin
+  begin
+    insert into public.ponto_marcacoes (conta_id, funcionario_id, nsr, origem, hash_anterior, hash)
+    select conta_id, id, 99, 'celular', '', 'x' from public.ponto_funcionarios;
+    raise exception 'FALHOU: funcionário inseriu batida direto';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.ponto_marcacoes set marcado_em = now() - interval '1 hour';
+    raise exception 'FALHOU: funcionário alterou batida';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+-- Pede ajuste para si; não decide o próprio ajuste.
+insert into public.ponto_ajustes (conta_id, funcionario_id, tipo, horario, motivo)
+select conta_id, id, 'incluir', now() - interval '4 hours', 'Esqueci de bater a entrada'
+from public.ponto_funcionarios
+returning id as ajuste1 \gset
+
+do $$ begin
+  begin
+    perform public.decidir_ajuste((select id from public.ponto_ajustes limit 1), true);
+    raise exception 'FALHOU: funcionário aprovou o próprio ajuste';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+commit;
+
+\if :fora2
+\else
+  do $$ begin raise exception 'FALHOU: batida a 2 km não foi marcada fora da área'; end $$;
+\endif
+
+do $$ begin
+  if (select count(distinct nsr) from public.ponto_marcacoes) <> 2 then raise exception 'FALHOU: NSR repetido'; end if;
+end $$;
+select (:'anterior2' = :'hash1') as encadeado \gset
+\if :encadeado
+\else
+  do $$ begin raise exception 'FALHOU: hash não está encadeado com a batida anterior'; end $$;
+\endif
+
+-- Nem o dono do banco altera ou apaga batida.
+do $$ begin
+  begin
+    delete from public.ponto_marcacoes;
+    raise exception 'FALHOU: batida foi apagada';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+-- ---------------------------------------------------- colega não vê nada -----
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'G', true);
+do $$ begin
+  if (select count(*) from public.ponto_marcacoes) <> 0 then raise exception 'FALHOU: colega vê batidas de outro'; end if;
+  if (select count(*) from public.ponto_ajustes) <> 0 then raise exception 'FALHOU: colega vê ajuste de outro'; end if;
+end $$;
+-- Não pede ajuste em nome do colega.
+do $$ begin
+  begin
+    insert into public.ponto_ajustes (conta_id, funcionario_id, tipo, horario, motivo)
+    select conta_id, funcionario_id, 'incluir', now(), 'Tentando ajustar o outro' from public.ponto_marcacoes;
+    insert into public.ponto_ajustes (conta_id, funcionario_id, tipo, horario, motivo)
+    values (
+      (select conta_id from public.ponto_funcionarios limit 1),
+      (select id from public.ponto_funcionarios where usuario_id is distinct from auth.uid() limit 1),
+      'incluir', now(), 'Tentando ajustar o outro'
+    );
+    raise exception 'FALHOU: colega pediu ajuste pelo outro';
+  exception when insufficient_privilege or not_null_violation then null;
+  end;
+end $$;
+commit;
+
+-- ------------------------------------------------------- dona decide -----
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'D', true);
+do $$ begin
+  if (select count(*) from public.ponto_marcacoes) <> 2 then raise exception 'FALHOU: dona não vê as batidas'; end if;
+  if (select count(*) from public.ponto_funcionarios) <> 2 then raise exception 'FALHOU: dona não vê os funcionários'; end if;
+end $$;
+select situacao as decisao from public.decidir_ajuste(:'ajuste1', true) \gset
+do $$ begin
+  if (select situacao from public.ponto_ajustes) <> 'aprovado' then raise exception 'FALHOU: ajuste não foi aprovado'; end if;
+  begin
+    perform public.decidir_ajuste((select id from public.ponto_ajustes limit 1), false);
+    raise exception 'FALHOU: ajuste decidido duas vezes';
+  exception when invalid_parameter_value then null;
+  end;
+end $$;
+commit;
+
+-- ----------------------------------------------- outra empresa não vê -----
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'X', true);
+select public.criar_conta('Mercado Dois Ltda', '22222222000122', array['ponto', 'nota']::public.produto[]) as conta2 \gset
+do $$ begin
+  if (select count(*) from public.contas) <> 1 then raise exception 'FALHOU: dono vê conta de outra empresa'; end if;
+  if (select count(*) from public.assinaturas) <> 2 then raise exception 'FALHOU: assinaturas de ponto e nota não criadas'; end if;
+  if (select count(*) from public.ponto_marcacoes) <> 0 then raise exception 'FALHOU: vê batidas de outra empresa'; end if;
+  if (select count(*) from public.perfis) <> 1 then raise exception 'FALHOU: vê pessoas de outra empresa'; end if;
+end $$;
+-- Não cadastra funcionário na empresa dos outros.
+do $$ begin
+  begin
+    insert into public.ponto_funcionarios (conta_id, nome, cpf)
+    select id, 'Intruso', '11122233344' from public.contas where false
+    union all select '00000000-0000-0000-0000-000000000000'::uuid, 'Intruso', '11122233344';
+    raise exception 'FALHOU: cadastrou funcionário em conta alheia';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+-- Não bate ponto em empresa onde não trabalha.
+do $$ begin
+  begin
+    perform public.bater_ponto((select conta_id from public.conta_membros where usuario_id <> auth.uid() limit 1));
+    perform public.bater_ponto('00000000-0000-0000-0000-000000000000');
+    raise exception 'FALHOU: bateu ponto em empresa alheia';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+commit;
+
+-- -------------------------------------------------- visitante sem login -----
+begin;
+set local role anon;
+do $$ begin
+  begin
+    perform count(*) from public.contas;
+    raise exception 'FALHOU: visitante leu contas';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.criar_conta('Golpe Ltda', '33333333000133');
+    raise exception 'FALHOU: visitante criou conta';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+commit;
