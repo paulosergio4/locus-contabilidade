@@ -196,7 +196,7 @@ export interface PontoAjuste {
 }
 
 // ---------------------------------------------------------------- Lócus Nota
-// Espelham ecossistema/supabase/migrations/20261212230000_ecossistema_nota.sql.
+// Espelham ecossistema/supabase/migrations/20261212225627_ecossistema_nota.sql.
 
 export interface NotaAssinatura {
   conta_id: string;

@@ -16,8 +16,8 @@ Formato: o que mudou, do mais novo para o mais antigo. Versões seguem `maior.me
   funcionário guardada no banco e planilha para a folha.
 - Lócus Nota em `web/nota/` (endereço `/nota/`): cadastro só com o CNPJ (dados da Receita pela BrasilAPI),
   passo a passo de emitir com uma pergunta por tela, "emitir de novo" em um toque, notas recusadas explicadas
-  em português simples, clientes, serviços e produtos, guias e conta. Migração `20261212230000_ecossistema_nota.sql`
-  (ainda não aplicada) com testes de acesso em `testes/banco/ecossistema-nota.sql`. A emissão de verdade liga
+  em português simples, clientes, serviços e produtos, guias e conta. Migração `20261212225627_ecossistema_nota.sql`
+  (aplicada no Supabase em 12/12/2026) com testes de acesso em `testes/banco/ecossistema-nota.sql`. A emissão de verdade liga
   quando o fornecedor da API de notas for escolhido.
 
 ## 0.2.0 · 16/11/2026

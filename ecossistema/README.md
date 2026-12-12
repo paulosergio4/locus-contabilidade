@@ -76,7 +76,7 @@ Fotos das telas: `npm run visual:nota`.
 
 ### Antes de abrir o Lócus Nota
 
-1. Aplicar a migração `20261212230000_ecossistema_nota.sql` no Supabase.
+1. Migração `20261212225627_ecossistema_nota.sql` já aplicada no Supabase (12/12/2026).
 2. Escolher o fornecedor da API de notas e criar a função no servidor que pega as notas "na_fila",
    emite e grava o resultado (número, PDF, XML ou motivo da recusa) e trata os pedidos de cancelamento.
 3. Ligar as guias pelo Serpro (Integra Contador), junto com o Robô fiscal do escritório.
