@@ -19,5 +19,5 @@ Cada tecnologia tem a sua pasta, sem misturar:
 
 ## Banco
 
-Projeto Supabase próprio ("Ecossistema Lócus"), separado do projeto do escritório: outro login, outros dados.
+Mesmo projeto Supabase do escritório, em esquemas próprios (`ecossistema` e `ecossistema_privado`).
 Ver [supabase/README.md](supabase/README.md).

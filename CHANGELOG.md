@@ -4,7 +4,7 @@ Formato: o que mudou, do mais novo para o mais antigo. Versões seguem `maior.me
 
 ## Em andamento · Ecossistema Lócus
 
-- Banco do Ecossistema em `ecossistema/supabase/` (projeto Supabase separado): contas, membros e assinaturas,
+- Banco do Ecossistema em `ecossistema/supabase/` (esquemas próprios no mesmo projeto Supabase): contas, membros e assinaturas,
   com cadastro da empresa pela própria pessoa (`criar_conta`) e 30 dias de teste.
 - Lócus Ponto no banco: configuração, escalas, funcionários, batidas com NSR e hash encadeado que nunca mudam,
   e pedidos de ajuste aprovados pelo gestor.

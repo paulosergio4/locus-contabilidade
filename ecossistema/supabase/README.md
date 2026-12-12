@@ -1,11 +1,13 @@
 # Supabase do Ecossistema
 
-Banco do Lócus Ponto e do Lócus Nota. É **outro projeto** no Supabase, não o do escritório.
+Banco do Lócus Ponto e do Lócus Nota. Fica no **mesmo projeto Supabase do escritório** (`locus-contabilidade`),
+mas em esquemas próprios: `ecossistema` (tabelas e funções chamadas pelo app) e `ecossistema_privado`
+(funções auxiliares). Nada do escritório é alterado. O login (auth) é o mesmo.
 
 - `migrations/`: o banco inteiro, em ordem. Cada arquivo é uma mudança e nunca é editado depois de aplicado.
 - `functions/`: funções no servidor (ainda vazia).
 
-Testar antes de aplicar: `npm run test:banco` (roda os testes do escritório e do Ecossistema).
+Testar antes de aplicar: `npm run test:banco` (aplica escritório e Ecossistema no mesmo banco e testa os dois).
 
 ## Tabelas
 
@@ -31,13 +33,15 @@ Testar antes de aplicar: `npm run test:banco` (roda os testes do escritório e d
 - Batida não pode ser alterada nem apagada, nem pelo dono do banco (gatilho `ponto_marcacoes_imutavel`).
 - Fora da área não bloqueia a batida: só marca `fora_da_area`.
 
-## Criar o projeto (feito pelo Paulo)
+## Antes de o app do Ponto ir ao ar
 
-1. No painel do Supabase, organização "Lócus": **New project**, nome `ecossistema-locus`, região São Paulo.
-2. No terminal, dentro do repositório:
+- Em **Project Settings → API → Exposed schemas**, adicionar `ecossistema`, para o app conseguir chamar as tabelas e funções.
+- Quem se cadastra no Ecossistema também ganha uma linha em `public.perfis` do escritório (papel cliente, sem
+  empresa). Ela não dá acesso a nada do escritório.
+- Separar num projeto próprio quando houver o plano Pro: as migrações já estão isoladas por esquema.
 
-```bash
-npx supabase login
-npx supabase link --project-ref <id-do-projeto-novo> --workdir ecossistema
-npx supabase db push --workdir ecossistema
-```
+## Aplicado no projeto
+
+As 3 migrações foram aplicadas em 12/12/2026 no projeto `locus-contabilidade` pelo conector do Supabase. Os
+nomes dos arquivos usam a mesma data e hora registradas no banco. Migrações novas do Ecossistema seguem o mesmo
+caminho (conector ou SQL Editor); o `supabase db push` só conhece a pasta `supabase/` do escritório.
