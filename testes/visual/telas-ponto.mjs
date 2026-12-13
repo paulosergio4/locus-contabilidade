@@ -91,6 +91,62 @@ for (const [papel, telas] of cenarios) {
     await pagina.close();
   }
 }
+
+// Senha nova: o link de "Esqueci minha senha" que cai no Ponto vai para a página própria,
+// e o formulário não pode ser coberto pelo resto do app.
+{
+  const pagina = await navegador.newPage({ viewport: { width: 390, height: 844 } });
+  pagina.on("pageerror", (e) => erros.push(`nova-senha: ${e.message}`));
+  pagina.on("console", (m) => m.type() === "error" && erros.push(`nova-senha console: ${m.text()}`));
+  const base = "http://localhost:8766/ponto";
+  const texto = () => pagina.locator("#login-conteudo").innerText();
+
+  await pagina.goto(`${base}/?papel=dono#access_token=falso&type=recovery`);
+  await pagina.waitForURL(/nova-senha\.html/, { timeout: 5000 }).catch(() => {});
+  await pagina.waitForTimeout(1200);
+  if (
+    !(await pagina
+      .locator("#form-nova-senha")
+      .isVisible()
+      .catch(() => false))
+  )
+    erros.push(`nova-senha: o formulário não ficou na tela (${pagina.url()})`);
+  await pagina.screenshot({ path: `${saida}/nova-senha-formulario.png` });
+
+  await pagina.fill("#c-senha", "curta");
+  await pagina.fill("#c-senha2", "curta");
+  await pagina.click('#form-nova-senha button[type="submit"]');
+  if (!/pelo menos 8/.test(await texto())) erros.push("nova-senha: não avisou a senha curta");
+
+  await pagina.fill("#c-senha", "senhaantiga");
+  await pagina.fill("#c-senha2", "senhaantiga");
+  await pagina.click('#form-nova-senha button[type="submit"]');
+  await pagina.waitForTimeout(300);
+  if (!/diferente da antiga/.test(await texto())) erros.push("nova-senha: não traduziu o erro do servidor");
+  await pagina.screenshot({ path: `${saida}/nova-senha-erro.png` });
+
+  await pagina.fill("#c-senha", "senhanova123");
+  await pagina.fill("#c-senha2", "senhanova123");
+  await pagina.click('#form-nova-senha button[type="submit"]');
+  await pagina.waitForTimeout(300);
+  if (!/Senha nova salva/.test(await texto())) erros.push("nova-senha: não mostrou que salvou");
+  await pagina.screenshot({ path: `${saida}/nova-senha-pronto.png` });
+  await pagina
+    .waitForURL(/\/ponto\/$/, { timeout: 5000 })
+    .catch(() => erros.push("nova-senha: não voltou ao Ponto"));
+
+  for (const [nome, endereco] of [
+    ["vencido", `${base}/nova-senha.html#error=access_denied&error_code=otp_expired`],
+    ["sem-sessao", `${base}/nova-senha.html?sem-sessao`],
+  ]) {
+    await pagina.goto(endereco);
+    await pagina.waitForTimeout(500);
+    if (!/não vale mais/.test(await texto())) erros.push(`nova-senha ${nome}: não avisou o link vencido`);
+    await pagina.screenshot({ path: `${saida}/nova-senha-${nome}.png` });
+  }
+  await pagina.close();
+}
+
 await navegador.close();
 servidor.close();
 console.log(erros.length ? `Problemas:\n${erros.join("\n")}` : "Todas as telas do Ponto abriram sem erro.");

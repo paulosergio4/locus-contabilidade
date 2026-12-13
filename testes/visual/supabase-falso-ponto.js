@@ -246,9 +246,21 @@
           return { data: null, error: null };
         },
         auth: {
-          getSession: async () => ({ data: { session: { user: { id: uid } } } }),
+          // ?sem-sessao simula um link de senha nova que não vale mais.
+          getSession: async () => ({
+            data: {
+              session: new URLSearchParams(location.search).has("sem-sessao")
+                ? null
+                : { user: { id: uid, email: db.perfis.find((p) => p.id === uid)?.email } },
+            },
+          }),
           onAuthStateChange() {},
           signOut: async () => ({}),
+          // "senhaantiga" faz o mesmo erro do Supabase quando a senha nova é igual à de antes.
+          updateUser: async ({ password }) =>
+            password === "senhaantiga"
+              ? { data: {}, error: { message: "New password should be different from the old password." } }
+              : { data: {}, error: null },
         },
       };
     },

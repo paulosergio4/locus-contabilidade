@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR" translate="no" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="google" content="notranslate" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Senha nova · Lócus Ponto</title>
+    <meta name="theme-color" content="#F4F2EE" />
+    <meta name="robots" content="noindex" />
+    <!-- O link do e-mail traz uma chave de acesso no endereço: não mandar o endereço para outros sites -->
+    <meta name="referrer" content="no-referrer" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icones/icone-192.png" />
+    <link rel="apple-touch-icon" href="icones/icone-180.png" />
+    <!-- Estilos: base do app da Lócus + Ponto + o que é só desta página -->
+    <link rel="stylesheet" href="../compartilhado/css/fontes.css" />
+    <link rel="stylesheet" href="../app/css/app.css" />
+    <link rel="stylesheet" href="css/ponto.css" />
+    <link rel="stylesheet" href="css/nova-senha.css" />
+    <script src="../compartilhado/vendor/supabase.js" defer></script>
+    <script src="js/nova-senha.js" type="module"></script>
+  </head>
+  <body>
+    <!-- Logo: L de eixos fino com o ponto cobre + "Lócus" + nome do produto -->
+    <svg width="0" height="0" class="sr-only" aria-hidden="true">
+      <symbol id="logo-lockup" viewBox="0 0 300 64">
+        <path
+          d="M9 6 V54 H57"
+          fill="none"
+          stroke="var(--ink)"
+          stroke-width="4.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        <circle cx="37" cy="28" r="7.8" fill="var(--copper)" />
+        <text
+          x="76"
+          y="40"
+          font-family="Mulish, sans-serif"
+          font-weight="600"
+          font-size="38"
+          letter-spacing="1.5"
+          fill="var(--ink)"
+        >
+          Lócus
+        </text>
+        <text
+          x="77"
+          y="57"
+          font-family="Mulish, sans-serif"
+          font-weight="600"
+          font-size="9.5"
+          letter-spacing="2.2"
+          fill="var(--muted)"
+        >
+          PONTO
+        </text>
+      </symbol>
+    </svg>
+
+    <!-- Senha nova: abre pelo link do e-mail de "Esqueci minha senha" -->
+    <section class="login nova-senha" id="login" aria-labelledby="login-titulo">
+      <svg class="lg" viewBox="0 0 300 64" role="img" aria-label="Lócus Ponto">
+        <use href="#logo-lockup" />
+      </svg>
+      <div id="login-conteudo">
+        <h3 id="login-titulo">Abrindo o seu link…</h3>
+        <p>Só um instante.</p>
+      </div>
+    </section>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"><i></i><span id="toastTx"></span></div>
+  </body>
+</html>

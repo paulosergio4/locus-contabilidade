@@ -14,6 +14,10 @@ Formato: o que mudou, do mais novo para o mais antigo. Versões seguem `maior.me
   comprovante, painel do dia, equipe e escalas, ajustes e conta. Testes das contas e fotos das telas.
 - Espelho do mês com banco de horas, extras e faltas (contando ajustes aprovados), assinatura do
   funcionário guardada no banco e planilha para a folha.
+- Ponto: página própria de senha nova (`web/ponto/nova-senha.html`) para o link de "Esqueci minha senha".
+  Antes o formulário aparecia dentro do app e era coberto pela tela seguinte enquanto o app carregava.
+  Mostra a conta, confere as duas senhas, avisa quando o link venceu e leva ao Ponto já logado.
+  `VERSAO` do service worker passou para `locus-ponto-v9`.
 
 ## 0.2.0 · 16/11/2026
 

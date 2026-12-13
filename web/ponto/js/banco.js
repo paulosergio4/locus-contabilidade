@@ -69,6 +69,11 @@ export function mensagemDeErro(erro) {
   if (/Email not confirmed/i.test(texto))
     return "Confirme o seu e-mail antes de entrar (veja a caixa de entrada).";
   if (/Password should be at least/i.test(texto)) return "A senha precisa ter pelo menos 8 caracteres.";
+  if (/different from the old password|same_password/i.test(texto))
+    return "A senha nova precisa ser diferente da antiga.";
+  if (/weak|pwned|easy to guess/i.test(texto)) return "Essa senha é fácil de adivinhar. Escolha outra.";
+  if (/Auth session missing|session_not_found|reauthentication|JWT expired/i.test(texto))
+    return 'O link não vale mais. Peça outro em "Esqueci minha senha".';
   if (/contas_documento_key|duplicate key.*documento/i.test(texto)) return "Essa empresa já está cadastrada.";
   if (/ponto_funcionarios_conta_id_cpf_key/i.test(texto)) return "Já existe um funcionário com esse CPF.";
   if (/schema must be one of|Invalid schema/i.test(texto))

@@ -1,0 +1,65 @@
+/* =============================================================================
+   Lócus Ponto · página de senha nova (nova-senha.html)
+   A base vem de ../app/css/app.css e de ponto.css (tela de entrada .login).
+   Aqui ficam só o selo de cada situação, a conta em uso e o "mostrar senha".
+   ============================================================================= */
+
+/* Selo redondo acima do título: sálvia quando deu certo, cobre quando o link venceu. */
+.nova-senha .selo {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-top: 32px;
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--deep);
+  font-size: 26px;
+  font-weight: 700;
+}
+.nova-senha .selo.aviso {
+  color: var(--copper);
+}
+.nova-senha .selo + h3 {
+  margin-top: 16px !important;
+}
+
+/* A conta que vai receber a senha nova, para não haver dúvida. */
+.nova-senha .conta {
+  margin: -6px 0 20px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.nova-senha .conta span {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* Mostrar a senha: ajuda a digitar certo no celular. */
+.nova-senha .mostrar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 2px 0 8px;
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+}
+.nova-senha .mostrar input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--deep);
+}
+
+/* Botão que é um link (<a class="btn">) fica do mesmo tamanho dos outros. */
+.nova-senha a.btn {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+}

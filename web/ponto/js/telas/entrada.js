@@ -91,8 +91,11 @@ export function mostrarEntrada(aoEntrar) {
   document.getElementById("esqueci")?.addEventListener("click", () => mostrarEsqueci(aoEntrar));
 }
 
-/** Endereço desta página: o link do e-mail volta para o mesmo Ponto que a pessoa está usando. */
-const estaPagina = () => `${location.origin}${location.pathname}`;
+/**
+ * Página da senha nova, ao lado desta: o link do e-mail volta para o mesmo Ponto que a pessoa
+ * está usando. Esse endereço precisa estar em Redirect URLs no Supabase (docs/guia-rapido.md).
+ */
+const paginaNovaSenha = () => new URL("nova-senha.html", location.href).href;
 
 /**
  * Esqueci minha senha: manda um e-mail com o link para criar uma senha nova.
@@ -115,7 +118,7 @@ function mostrarEsqueci(aoEntrar) {
     (d) => (!d.email ? "Digite o seu e-mail." : null),
     async (d) => {
       const { error } = await db().auth.resetPasswordForEmail(d.email.toLowerCase(), {
-        redirectTo: estaPagina(),
+        redirectTo: paginaNovaSenha(),
       });
       if (error) throw error;
       avisar("Pronto: se esse e-mail tiver acesso, o link chega em alguns minutos. Olhe também o spam.");
@@ -123,43 +126,6 @@ function mostrarEsqueci(aoEntrar) {
     },
   );
   document.getElementById("voltar-entrar")?.addEventListener("click", () => mostrarEntrada(aoEntrar));
-}
-
-/**
- * Senha nova: aparece quando a pessoa abre o link do e-mail de "Esqueci minha senha".
- * @param {() => Promise<void>} aoEntrar
- */
-export function mostrarNovaSenha(aoEntrar) {
-  secao().hidden = false;
-  pintar(
-    caixa(),
-    html`<h3 id="login-titulo">Crie uma senha nova</h3>
-      <p>Depois disso você já entra direto.</p>
-      <form id="form-nova-senha" novalidate>
-        ${campo({ nome: "senha", rotulo: "Senha nova", tipo: "password", obrigatorio: true, dica: "pelo menos 8 caracteres" })}
-        ${campo({ nome: "senha2", rotulo: "Digite a senha de novo", tipo: "password", obrigatorio: true })}
-        <button class="btn" type="submit">Salvar senha</button>
-        <p class="erro-form" role="alert"></p>
-      </form>`,
-  );
-  const form = ligar(
-    "form-nova-senha",
-    (d) => {
-      if (!d.senha || d.senha.length < 8) return "A senha precisa ter pelo menos 8 caracteres.";
-      if (d.senha !== d.senha2) return "As duas senhas não estão iguais. Digite de novo.";
-      return null;
-    },
-    async (d) => {
-      const { error } = await db().auth.updateUser({ password: d.senha });
-      if (error) throw error;
-      avisar("Senha nova salva.");
-      secao().hidden = true;
-      await aoEntrar();
-    },
-  );
-  form
-    .querySelectorAll('input[type="password"]')
-    .forEach((i) => i.setAttribute("autocomplete", "new-password"));
 }
 
 /**

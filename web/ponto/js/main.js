@@ -1,5 +1,6 @@
 /**
  * Ponto de partida do Lócus Ponto.
+ * 0. link de "Esqueci minha senha" que caiu aqui: vai para a página de senha nova;
  * 1. aplica o tema e registra o modo instalável;
  * 2. confere se há alguém logado;
  * 3. sem empresa ainda: mostra as boas-vindas (cadastrar empresa ou usar código do gerente);
@@ -10,10 +11,24 @@ import { aplicarTema, avisar, prepararFolha, temaSalvo } from "../../compartilha
 import { db, mensagemDeErro } from "./banco.js";
 import { carregarEstado, estado } from "./estado.js";
 import { iniciarNavegacao, recarregar } from "./navegacao.js";
-import { mostrarBoasVindas, mostrarEmPreparacao, mostrarEntrada, mostrarNovaSenha } from "./telas/entrada.js";
+import { mostrarBoasVindas, mostrarEmPreparacao, mostrarEntrada } from "./telas/entrada.js";
 
 const app = () => /** @type {HTMLElement} */ (document.getElementById("app"));
 let navegacaoLigada = false;
+
+/** Página que cuida do link de "Esqueci minha senha" (ver nova-senha.js). */
+const NOVA_SENHA = "nova-senha.html";
+
+/**
+ * Link de recuperação aberto no Ponto (e-mails antigos, ou o Supabase voltou para cá):
+ * leva o link inteiro para a página de senha nova antes de o app carregar e cobrir a tela.
+ * @returns {boolean} true se mandou para a outra página
+ */
+function linkDeRecuperacao() {
+  if (new URLSearchParams(location.hash.slice(1)).get("type") !== "recovery") return false;
+  location.replace(NOVA_SENHA + location.hash);
+  return true;
+}
 
 async function abrirApp() {
   await carregarEstado();
@@ -31,14 +46,15 @@ async function abrirApp() {
 }
 
 async function iniciar() {
+  if (linkDeRecuperacao()) return;
   aplicarTema(temaSalvo());
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   if (!supabaseConfigurado()) return mostrarEmPreparacao();
   prepararFolha();
   db().auth.onAuthStateChange((evento) => {
     if (evento === "PASSWORD_RECOVERY") {
-      app().hidden = true;
-      mostrarNovaSenha(abrirApp);
+      // Já logado pelo link: a senha nova é criada na página própria.
+      location.replace(NOVA_SENHA);
       return;
     }
     if (evento === "SIGNED_OUT") {
