@@ -119,6 +119,82 @@ export interface ContatoSite {
   criado_em: string;
 }
 
+// ---------------------------------------------------------------- Lócus Ponto
+// Espelham ecossistema/supabase/migrations (esquema "ecossistema").
+
+export interface PontoPerfil {
+  id: string;
+  nome: string;
+  email: string;
+  telefone: string | null;
+  trocar_senha: boolean;
+  cpf: string | null;
+}
+
+export interface PontoMembro {
+  conta_id: string;
+  papel: "dono" | "gerente" | "funcionario";
+  contas: { razao_social: string; nome_fantasia: string | null; documento: string };
+}
+
+export interface PontoFuncionario {
+  id: string;
+  conta_id: string;
+  usuario_id: string | null;
+  nome: string;
+  cpf: string;
+  escala_id: string | null;
+  admissao: string | null;
+  ativo: boolean;
+  convite_codigo: string | null;
+  criado_em?: string;
+}
+
+export interface PontoEscala {
+  id: string;
+  conta_id: string;
+  nome: string;
+  tipo: "semanal" | "12x36";
+  entrada: string;
+  saida: string;
+  intervalo_minutos: number;
+  dias_semana: number[];
+  inicio_ciclo: string | null;
+}
+
+export interface PontoConfiguracao {
+  conta_id: string;
+  permite_celular: boolean;
+  exige_foto: boolean;
+  permite_aparelho_fixo: boolean;
+  latitude: number | null;
+  longitude: number | null;
+  raio_metros: number;
+}
+
+export interface PontoMarcacao {
+  id: string;
+  conta_id: string;
+  funcionario_id: string;
+  nsr: number;
+  marcado_em: string;
+  origem: "celular" | "aparelho_fixo";
+  fora_da_area: boolean;
+  distancia_metros: number | null;
+  hash: string;
+}
+
+export interface PontoAjuste {
+  id: string;
+  funcionario_id: string;
+  tipo: "incluir" | "desconsiderar";
+  horario: string | null;
+  motivo: string;
+  situacao: "pendente" | "aprovado" | "recusado";
+  criado_em: string;
+  ponto_funcionarios: { nome: string } | null;
+}
+
 declare global {
   // Biblioteca do Supabase carregada como script comum (web/compartilhado/vendor/supabase.js).
   var supabase: typeof import("@supabase/supabase-js");

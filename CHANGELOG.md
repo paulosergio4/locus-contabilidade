@@ -2,6 +2,19 @@
 
 Formato: o que mudou, do mais novo para o mais antigo. Versões seguem `maior.menor.correção`.
 
+## Em andamento · Ecossistema Lócus
+
+- Banco do Ecossistema em `ecossistema/supabase/` (esquemas próprios no mesmo projeto Supabase): contas, membros e assinaturas,
+  com cadastro da empresa pela própria pessoa (`criar_conta`) e 30 dias de teste.
+- Lócus Ponto no banco: configuração, escalas, funcionários, batidas com NSR e hash encadeado que nunca mudam,
+  e pedidos de ajuste aprovados pelo gestor.
+- `npm run test:banco` testa também as regras de acesso do Ecossistema.
+- Convite do funcionário por código de 8 letras e números, enviado pelo WhatsApp.
+- App do Lócus Ponto em `web/ponto/`: entrada e cadastro da empresa, bater ponto com localização e
+  comprovante, painel do dia, equipe e escalas, ajustes e conta. Testes das contas e fotos das telas.
+- Espelho do mês com banco de horas, extras e faltas (contando ajustes aprovados), assinatura do
+  funcionário guardada no banco e planilha para a folha.
+
 ## 0.2.0 · 16/11/2026
 
 Identidade visual "Natural e neutra" em todo o sistema.

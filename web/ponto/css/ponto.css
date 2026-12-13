@@ -1,0 +1,232 @@
+/* =============================================================================
+   Lócus Ponto · estilos só do Ponto
+   A base (cores, botões, listas, folha, abas) vem de ../app/css/app.css.
+   Aqui ficam o relógio, o botão grande de bater ponto e os blocos do painel.
+   ============================================================================= */
+
+.relogio {
+  display: grid;
+  justify-items: center;
+  margin: 18px 0 14px;
+}
+.relogio b {
+  font-size: 56px;
+  font-weight: 300;
+  letter-spacing: 1px;
+  font-variant-numeric: tabular-nums;
+}
+.relogio span {
+  color: var(--muted);
+}
+.relogio span::first-letter {
+  text-transform: uppercase;
+}
+
+/* -----------------------------------------------------------------------------
+   Ajustes de marca só no Ponto (o app do escritório fica como está):
+   - títulos em Mulish Light 300;
+   - botão principal em sálvia escura com texto claro;
+   - espaço igual entre botões empilhados;
+   - "Sair" e "Voltar" como link discreto, não como botão.
+   ----------------------------------------------------------------------------- */
+.login h3,
+h2.t,
+h3.t {
+  font-weight: 300;
+  letter-spacing: -0.01em;
+}
+.login h3 {
+  font-size: 30px;
+}
+
+.btn {
+  background: var(--deep);
+  color: var(--cream);
+  font-weight: 700;
+}
+.btn:active {
+  filter: brightness(0.92);
+}
+.btn.ghost {
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid #ddd3c4;
+}
+
+/* Espaço fixo entre um botão e o próximo (no app do escritório o .sp estica). */
+.login .sp,
+main .sp {
+  flex: none;
+  height: 12px;
+}
+.login form .btn {
+  margin-top: 6px;
+}
+
+/* Link discreto: ação que existe, mas não é o caminho principal. */
+.link {
+  display: block;
+  width: 100%;
+  margin-top: 18px;
+  padding: 10px;
+  background: none;
+  border: 0;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* Botão grande: fácil de acertar com o polegar, mesmo com pressa. */
+.btn.bater {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-height: 88px;
+  font-size: 22px;
+  font-weight: 700;
+  border-radius: 20px;
+}
+.btn.bater + p.s {
+  margin-top: 10px;
+}
+.btn.bater small {
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.centro {
+  text-align: center;
+}
+h3.sec {
+  margin: 26px 0 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.lista {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+/* Números do painel do dia. */
+.numeros {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 14px 0 6px;
+}
+.numeros > * {
+  display: grid;
+  gap: 2px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  text-align: left;
+}
+.numeros b {
+  font-size: 26px;
+  font-weight: 300;
+  color: var(--olive);
+}
+.numeros span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Comprovante e código de convite. */
+.comprovante {
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin: 10px 0;
+}
+.comprovante .hash span {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+.comprovante .hash code {
+  display: block;
+  font-size: 11px;
+  word-break: break-all;
+}
+.codigo {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: 6px;
+  text-align: center;
+  margin: 18px 0;
+  color: var(--olive);
+}
+
+/* Ajustes: botões de decidir dentro do item. */
+.item.ajuste .acoes {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+.item.ajuste .acoes .btn {
+  flex: 1;
+  min-height: 38px;
+}
+
+/* Dias da escala. */
+fieldset.dias {
+  border: 0;
+  padding: 0;
+  margin: 0 0 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+fieldset.dias legend {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+fieldset.dias label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 13px;
+}
+
+/* Espelho do mês. */
+.mes {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  text-align: center;
+  margin: 12px 0 4px;
+}
+.mes .btn {
+  min-height: 40px;
+  padding: 0;
+}
+.item.dia .vl {
+  display: grid;
+  justify-items: end;
+}
+.item.dia small.mais {
+  color: var(--good);
+}
+.item.dia small.menos {
+  color: var(--bad);
+}
+.assinado {
+  color: var(--good);
+  font-weight: 600;
+}
