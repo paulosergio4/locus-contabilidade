@@ -45,7 +45,13 @@ export function db() {
     /** @type {unknown} */ (
       globalThis.supabase.createClient(CONFIG.supabaseUrl, CONFIG.supabaseChave, {
         db: { schema: "ecossistema" },
-        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true,
+          // Entrar com a digital (passkeys). Ainda é recurso novo no Supabase: ver js/digital.js.
+          experimental: { passkey: true },
+        },
       })
     )
   );

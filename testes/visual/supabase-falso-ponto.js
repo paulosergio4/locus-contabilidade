@@ -256,6 +256,7 @@
           }),
           onAuthStateChange() {},
           signOut: async () => ({}),
+          passkey: { list: async () => ({ data: [], error: null }) },
           // "senhaantiga" faz o mesmo erro do Supabase quando a senha nova é igual à de antes.
           updateUser: async ({ password }) =>
             password === "senhaantiga"

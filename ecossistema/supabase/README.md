@@ -39,6 +39,10 @@ Testar antes de aplicar: `npm run test:banco` (aplica escritório e Ecossistema 
 - Em **Authentication → URL Configuration → Redirect URLs**, adicionar `https://contabilidadelocus.com.br/ponto/**`.
   O link de "Esqueci minha senha" volta para `ponto/nova-senha.html`, onde a pessoa cria a senha nova; sem esse
   endereço na lista, o Supabase manda a pessoa para a Site URL e ela não vê o formulário.
+- Para **entrar com a digital** (passkeys, `web/ponto/js/digital.js`): em **Authentication → Passkeys**, ligar
+  **Enable Passkey authentication** com Relying Party Display Name `Lócus`, Relying Party ID `contabilidadelocus.com.br`
+  e Relying Party Origins `https://contabilidadelocus.com.br`. Não trocar o Relying Party ID depois: todas as digitais
+  ligadas deixariam de valer.
 - Quem se cadastra no Ecossistema também ganha uma linha em `public.perfis` do escritório (papel cliente, sem
   empresa). Ela não dá acesso a nada do escritório.
 - Separar num projeto próprio quando houver o plano Pro: as migrações já estão isoladas por esquema.

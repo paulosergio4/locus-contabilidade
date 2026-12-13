@@ -1,15 +1,26 @@
 /**
  * Telas de entrada do Lócus Ponto, feitas para quem nunca usou o app:
- * - Entrar ou criar acesso (e-mail e senha);
+ * - Entrar ou criar acesso (e-mail e senha), ou entrar com a digital (ver ../digital.js);
  * - Boas-vindas para quem ainda não tem empresa: "Sou o dono" (cadastra a empresa
  *   pelo CNPJ) ou "Recebi um código" (o gerente mandou pelo WhatsApp).
  */
 import { CONFIG } from "../../../compartilhado/js/config.js";
 import { cnpjValido, cpfValido, soDigitos } from "../../../compartilhado/js/formatos.js";
 import { html, pintar } from "../../../compartilhado/js/html.js";
-import { avisar, comCarregando } from "../../../compartilhado/js/ui.js";
+import { abrirFolha, avisar, comCarregando, fecharFolha } from "../../../compartilhado/js/ui.js";
 import { campo, lerFormulario } from "../../../app/js/componentes.js";
 import { db, entrarComCpf, mensagemDeErro } from "../banco.js";
+import {
+  deveOferecer,
+  digitalDisponivel,
+  digitalLigadaAqui,
+  entrarComDigital,
+  esquecerDigitalAqui,
+  ligarDigital,
+  mensagemDaDigital,
+  recusarDigital,
+  situacaoDaDigital,
+} from "../digital.js";
 import { botaoInstalar } from "../instalar.js";
 
 const caixa = () => /** @type {HTMLElement} */ (document.getElementById("login-conteudo"));
@@ -53,6 +64,11 @@ export function mostrarEntrada(aoEntrar) {
     caixa(),
     html`<h3 id="login-titulo">Lócus Ponto</h3>
       <p>O ponto da sua empresa no celular, simples e dentro da lei.</p>
+      <div id="entrar-digital" hidden>
+        <button type="button" class="btn" id="usar-digital">Entrar com a digital</button>
+        <p class="erro-form" role="alert"></p>
+        <p class="s centro ou">ou entre com a senha</p>
+      </div>
       <form id="form-entrar" novalidate>
         ${campo({ nome: "login", rotulo: "CPF ou e-mail", obrigatorio: true })}
         ${campo({ nome: "senha", rotulo: "Senha", tipo: "password", obrigatorio: true })}
@@ -85,12 +101,78 @@ export function mostrarEntrada(aoEntrar) {
       }
       secao().hidden = true;
       await aoEntrar();
+      await oferecerDigital();
     },
   );
+  mostrarBotaoDigital(aoEntrar);
   form.querySelector('input[name="login"]')?.setAttribute("autocomplete", "username");
   form.querySelector('input[type="password"]')?.setAttribute("autocomplete", "current-password");
   document.getElementById("ir-criar")?.addEventListener("click", () => mostrarCriarAcesso(aoEntrar));
   document.getElementById("esqueci")?.addEventListener("click", () => mostrarEsqueci(aoEntrar));
+}
+
+/**
+ * Mostra "Entrar com a digital" quando o celular tem leitor. Em destaque, no topo, quando a digital
+ * já foi ligada neste aparelho; senão, como link discreto embaixo (passkey sincronizada de outro aparelho).
+ * @param {() => Promise<void>} aoEntrar
+ */
+async function mostrarBotaoDigital(aoEntrar) {
+  if (!(await digitalDisponivel())) return;
+  const bloco = document.getElementById("entrar-digital");
+  const botao = /** @type {HTMLButtonElement | null} */ (document.getElementById("usar-digital"));
+  if (!bloco || !botao || botao.dataset.ligado) return; // saiu desta tela, ou já ligado
+  botao.dataset.ligado = "1";
+  if (!digitalLigadaAqui()) {
+    botao.className = "link";
+    document.getElementById("form-entrar")?.after(bloco);
+    bloco.querySelector(".ou")?.remove();
+  }
+  bloco.hidden = false;
+  const aviso = /** @type {HTMLElement} */ (bloco.querySelector(".erro-form"));
+  botao.addEventListener("click", async () => {
+    aviso.textContent = "";
+    try {
+      await comCarregando(botao, entrarComDigital);
+    } catch (x) {
+      const texto = mensagemDaDigital(x);
+      if (/não está mais ligada/.test(texto)) esquecerDigitalAqui();
+      aviso.textContent = texto;
+      return;
+    }
+    secao().hidden = true;
+    await aoEntrar();
+  });
+}
+
+/**
+ * Logo depois de entrar com a senha: pergunta uma vez se a pessoa quer usar a digital.
+ * O toque em "Usar a digital" é o que deixa o celular pedir a digital (o iPhone exige um toque).
+ */
+async function oferecerDigital() {
+  if (!deveOferecer(await situacaoDaDigital())) return;
+  abrirFolha(html`<h3 class="t">Entrar com a digital?</h3>
+    <p class="s">Da próxima vez, você entra só com a digital (ou o rosto) deste celular, sem digitar a senha.
+      A digital fica no celular: a Lócus não recebe nem guarda.</p>
+    <button type="button" class="btn" id="oferta-digital">Usar a digital</button>
+    <p class="erro-form" role="alert"></p>
+    <button type="button" class="link" id="agora-nao">Agora não</button>`);
+  const botao = /** @type {HTMLButtonElement} */ (document.getElementById("oferta-digital"));
+  const aviso = /** @type {HTMLElement} */ (botao.nextElementSibling);
+  botao.addEventListener("click", async () => {
+    aviso.textContent = "";
+    try {
+      await comCarregando(botao, ligarDigital);
+      fecharFolha();
+      avisar("Pronto! Da próxima vez, entre com a digital.");
+    } catch (x) {
+      aviso.textContent = mensagemDaDigital(x);
+    }
+  });
+  document.getElementById("agora-nao")?.addEventListener("click", () => {
+    recusarDigital();
+    fecharFolha();
+    avisar("Tudo bem. Você pode ligar a digital depois, em Conta.");
+  });
 }
 
 /**

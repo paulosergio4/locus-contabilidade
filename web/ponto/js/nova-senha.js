@@ -15,6 +15,7 @@ import { html, pintar } from "../../compartilhado/js/html.js";
 import { aplicarTema, comCarregando, temaSalvo } from "../../compartilhado/js/ui.js";
 import { campo, lerFormulario } from "../../app/js/componentes.js";
 import { db, mensagemDeErro } from "./banco.js";
+import { marcarLiberado } from "./trava.js";
 
 const MINIMO = 8;
 /** Para onde ir depois de salvar (e onde se pede um link novo). */
@@ -60,6 +61,8 @@ function mostrarPronto() {
       <p>Da próxima vez, entre com ela. Vamos abrir o Ponto para você.</p>
       <a class="btn" href="${PONTO}">Abrir o Ponto</a>`,
   );
+  // O Ponto pede a digital ou a senha ao abrir; aqui a pessoa acabou de criar a senha, então libera uma vez.
+  marcarLiberado();
   setTimeout(() => location.replace(PONTO), 2500);
 }
 

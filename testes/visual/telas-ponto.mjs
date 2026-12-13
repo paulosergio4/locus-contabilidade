@@ -55,6 +55,8 @@ for (const [papel, telas] of cenarios) {
   ]) {
     const pagina = await navegador.newPage({ viewport });
     await pagina.context().grantPermissions([]);
+    // O Ponto pede a digital ou a senha ao abrir (trava.js); para fotografar as telas, finge que acabou de entrar.
+    await pagina.addInitScript(() => sessionStorage.setItem("locus-ponto.liberado", String(Date.now())));
     pagina.on("pageerror", (e) => erros.push(`${papel}/${nome}: ${e.message}`));
     pagina.on("console", (m) => m.type() === "error" && erros.push(`${papel}/${nome} console: ${m.text()}`));
     // Sem tela no endereço: quem bate ponto abre em "Bater ponto"; o dono, que não bate, no "Hoje".
@@ -96,6 +98,30 @@ for (const [papel, telas] of cenarios) {
     }
     await pagina.close();
   }
+}
+
+// Trava: abrindo o Ponto sem acabar de entrar, aparece a entrada e as abas ficam escondidas.
+{
+  const pagina = await navegador.newPage({ viewport: { width: 390, height: 844 } });
+  pagina.on("pageerror", (e) => erros.push(`trava: ${e.message}`));
+  await pagina.goto("http://localhost:8766/ponto/?papel=funcionario");
+  await pagina.waitForTimeout(700);
+  if (
+    !(await pagina
+      .locator("#form-entrar")
+      .isVisible()
+      .catch(() => false))
+  )
+    erros.push("trava: abriu sem pedir a digital ou a senha");
+  if (
+    await pagina
+      .locator("#app")
+      .isVisible()
+      .catch(() => false)
+  )
+    erros.push("trava: as abas ficaram à mostra");
+  await pagina.screenshot({ path: `${saida}/trava-entrada.png` });
+  await pagina.close();
 }
 
 // Senha nova: o link de "Esqueci minha senha" que cai no Ponto vai para a página própria,

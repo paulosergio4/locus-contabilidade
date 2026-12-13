@@ -23,6 +23,12 @@ Formato: o que mudou, do mais novo para o mais antigo. Versões seguem `maior.me
 - Ponto: botão "Instalar no celular" na entrada e na Conta (`web/ponto/js/instalar.js`). No Android abre a instalação
   do navegador; no iPhone mostra o passo a passo do Safari. Some quando o Ponto já está instalado.
   `VERSAO` do service worker passou para `locus-ponto-v10`.
+- Ponto: entrar com a digital (ou o rosto/PIN do celular), pelas passkeys do Supabase (`web/ponto/js/digital.js`).
+  Depois de entrar com a senha, o Ponto pergunta uma vez se a pessoa quer usar a digital; em Conta dá para ligar
+  e tirar aparelhos. A entrada com CPF/e-mail e senha continua valendo.
+- Ponto: toda vez que abre, pede a digital ou a senha (`web/ponto/js/trava.js`), e de novo quando volta depois de
+  1 minuto fora. O acesso guardado no aparelho é encerrado, não só escondido. Exceções: link de confirmação do
+  e-mail e a volta da página de senha nova. `VERSAO` do service worker passou para `locus-ponto-v11`.
 
 ## 0.2.0 · 16/11/2026
 

@@ -4,7 +4,7 @@
  * vão sempre direto para o servidor, que dá a hora oficial.
  * Ao mudar qualquer arquivo do app, aumente a VERSAO para os aparelhos atualizarem.
  */
-const VERSAO = "locus-ponto-v10";
+const VERSAO = "locus-ponto-v11";
 const ARQUIVOS = [
   "./",
   "./index.html",
@@ -21,6 +21,8 @@ const ARQUIVOS = [
   "./js/navegacao.js",
   "./js/rotas.js",
   "./js/instalar.js",
+  "./js/digital.js",
+  "./js/trava.js",
   "./js/telas/entrada.js",
   "./js/telas/bater.js",
   "./js/telas/hoje.js",
