@@ -10,6 +10,7 @@ import { html, pintar } from "../../../compartilhado/js/html.js";
 import { avisar, comCarregando } from "../../../compartilhado/js/ui.js";
 import { campo, lerFormulario } from "../../../app/js/componentes.js";
 import { db, entrarComCpf, mensagemDeErro } from "../banco.js";
+import { botaoInstalar } from "../instalar.js";
 
 const caixa = () => /** @type {HTMLElement} */ (document.getElementById("login-conteudo"));
 const secao = () => /** @type {HTMLElement} */ (document.getElementById("login"));
@@ -61,7 +62,8 @@ export function mostrarEntrada(aoEntrar) {
       <div class="sp"></div>
       <p class="s">Primeira vez aqui?</p>
       <button type="button" class="btn ghost" id="ir-criar">Criar meu acesso</button>
-      <button type="button" class="link" id="esqueci">Esqueci minha senha</button>`,
+      <button type="button" class="link" id="esqueci">Esqueci minha senha</button>
+      ${botaoInstalar("link")}`,
   );
   const form = ligar(
     "form-entrar",

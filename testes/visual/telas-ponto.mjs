@@ -57,6 +57,12 @@ for (const [papel, telas] of cenarios) {
     await pagina.context().grantPermissions([]);
     pagina.on("pageerror", (e) => erros.push(`${papel}/${nome}: ${e.message}`));
     pagina.on("console", (m) => m.type() === "error" && erros.push(`${papel}/${nome} console: ${m.text()}`));
+    // Sem tela no endereço: quem bate ponto abre em "Bater ponto"; o dono, que não bate, no "Hoje".
+    await pagina.goto(`http://localhost:8766/ponto/?papel=${papel}`);
+    await pagina.waitForTimeout(700);
+    const abriu = new URL(pagina.url()).hash;
+    const esperada = papel === "funcionario" ? "#/bater" : "#/hoje";
+    if (abriu !== esperada) erros.push(`${papel}/${nome}: abriu em ${abriu}, esperava ${esperada}`);
     for (const tela of telas) {
       await pagina.goto(`http://localhost:8766/ponto/?papel=${papel}#/${tela}`);
       await pagina.waitForTimeout(700);

@@ -1,6 +1,6 @@
 /**
  * Conta: quem está logado, qual empresa está aberta (troca, se trabalhar em mais
- * de uma), situação do teste grátis, tema e sair.
+ * de uma), situação do teste grátis, tema, instalar no celular e sair.
  */
 import { html } from "../../../compartilhado/js/html.js";
 import {
@@ -16,6 +16,7 @@ import { cpfValido, dataBR } from "../../../compartilhado/js/formatos.js";
 import { db, mensagemDeErro } from "../banco.js";
 import { carregarEstado, ehGestor, estado, nomeDaEmpresa, trocarConta } from "../estado.js";
 import { cpfMascarado } from "../calculo.js";
+import { botaoInstalar } from "../instalar.js";
 
 const PAPEIS = { dono: "Dono", gerente: "Gerente", funcionario: "Funcionário" };
 
@@ -106,6 +107,7 @@ export async function montar(_ctx) {
         ? ""
         : html`<button type="button" class="btn ghost" id="por-cpf">Quero entrar com CPF</button>`
     }
+    ${botaoInstalar()}
     <button type="button" class="link" id="sair">Sair deste aparelho</button>
     <p class="s centro">Lócus Ponto · registro de ponto por programa (Portaria MTP 671/2021)</p>`;
   return {

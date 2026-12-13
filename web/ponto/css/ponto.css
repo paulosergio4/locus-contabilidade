@@ -230,3 +230,13 @@ fieldset.dias label {
   color: var(--good);
   font-weight: 600;
 }
+
+/* Passo a passo de "Instalar no celular" (folha) */
+.passos {
+  margin: 12px 0;
+  padding-left: 22px;
+  line-height: 1.6;
+}
+.passos li + li {
+  margin-top: 6px;
+}

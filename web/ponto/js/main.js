@@ -1,15 +1,16 @@
 /**
  * Ponto de partida do Lócus Ponto.
  * 0. link de "Esqueci minha senha" que caiu aqui: vai para a página de senha nova;
- * 1. aplica o tema e registra o modo instalável;
+ * 1. aplica o tema e registra o modo instalável (botão "Instalar no celular" em instalar.js);
  * 2. confere se há alguém logado;
  * 3. sem empresa ainda: mostra as boas-vindas (cadastrar empresa ou usar código do gerente);
- * 4. com empresa: abre as abas do papel da pessoa (gestor e/ou funcionário).
+ * 4. com empresa: abre as abas do papel da pessoa, começando em "Bater ponto" para quem bate ponto.
  */
 import { supabaseConfigurado } from "../../compartilhado/js/config.js";
 import { aplicarTema, avisar, prepararFolha, temaSalvo } from "../../compartilhado/js/ui.js";
 import { db, mensagemDeErro } from "./banco.js";
 import { carregarEstado, estado } from "./estado.js";
+import { prepararInstalacao } from "./instalar.js";
 import { iniciarNavegacao, recarregar } from "./navegacao.js";
 import { mostrarBoasVindas, mostrarEmPreparacao, mostrarEntrada } from "./telas/entrada.js";
 
@@ -49,6 +50,7 @@ async function iniciar() {
   if (linkDeRecuperacao()) return;
   aplicarTema(temaSalvo());
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  prepararInstalacao();
   if (!supabaseConfigurado()) return mostrarEmPreparacao();
   prepararFolha();
   db().auth.onAuthStateChange((evento) => {

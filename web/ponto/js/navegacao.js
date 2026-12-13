@@ -1,5 +1,6 @@
 /**
  * Navegação do Lócus Ponto por endereço (#/bater, #/hoje, #/equipe, #/ajustes).
+ * Sem tela no endereço, abre "Bater ponto" (ver rotas.js).
  * Mesmo jeito do app do escritório: cada tela é um módulo em js/telas/ que exporta
  * `montar(contexto)` e devolve { conteudo, aoMontar? }. Ao trocar de tela, os
  * ouvintes antigos são desligados pelo AbortSignal.
@@ -10,6 +11,7 @@ import { avisar } from "../../compartilhado/js/ui.js";
 import { attrs, carregando } from "../../app/js/componentes.js";
 import { mensagemDeErro } from "./banco.js";
 import { ehGestor, estado } from "./estado.js";
+import { escolherTela } from "./rotas.js";
 
 import * as bater from "./telas/bater.js";
 import * as hoje from "./telas/hoje.js";
@@ -84,8 +86,9 @@ function pintarAbas(ativa) {
 async function renderizar() {
   let { tela, parametro } = rotaAtual();
   const permitidas = abas().map(([rota]) => rota);
-  if (!permitidas.includes(tela)) {
-    tela = permitidas[0];
+  const escolhida = escolherTela(tela, permitidas);
+  if (escolhida !== tela) {
+    tela = escolhida;
     parametro = null;
     history.replaceState(null, "", `#/${tela}`);
   }

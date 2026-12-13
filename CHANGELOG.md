@@ -18,6 +18,11 @@ Formato: o que mudou, do mais novo para o mais antigo. Versões seguem `maior.me
   Antes o formulário aparecia dentro do app e era coberto pela tela seguinte enquanto o app carregava.
   Mostra a conta, confere as duas senhas, avisa quando o link venceu e leva ao Ponto já logado.
   `VERSAO` do service worker passou para `locus-ponto-v9`.
+- Ponto: abre direto em "Bater ponto" (`web/ponto/js/rotas.js`). O gestor que não bate ponto continua abrindo no "Hoje".
+  O app instalado também começa nessa tela (`start_url` do manifest).
+- Ponto: botão "Instalar no celular" na entrada e na Conta (`web/ponto/js/instalar.js`). No Android abre a instalação
+  do navegador; no iPhone mostra o passo a passo do Safari. Some quando o Ponto já está instalado.
+  `VERSAO` do service worker passou para `locus-ponto-v10`.
 
 ## 0.2.0 · 16/11/2026
 
