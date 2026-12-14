@@ -87,4 +87,14 @@ export function vigiarSaida(aoTravar) {
     saiuEm = null;
     if (travar) aoTravar();
   });
+  // Safari (iPhone): ao voltar para uma página guardada na memória, conta o tempo fora também.
+  window.addEventListener("pagehide", () => {
+    saiuEm ??= Date.now();
+  });
+  window.addEventListener("pageshow", (e) => {
+    if (!e.persisted) return;
+    const travar = travarAoVoltar(saiuEm, Date.now());
+    saiuEm = null;
+    if (travar) aoTravar();
+  });
 }

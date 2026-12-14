@@ -17,7 +17,11 @@ import {
   entrarComDigital,
   esquecerDigitalAqui,
   ligarDigital,
+  maiuscula,
   mensagemDaDigital,
+  nomeDaDigital,
+  prepararEntradaComDigital,
+  prepararLigarDigital,
   recusarDigital,
   situacaoDaDigital,
 } from "../digital.js";
@@ -65,7 +69,7 @@ export function mostrarEntrada(aoEntrar) {
     html`<h3 id="login-titulo">Lócus Ponto</h3>
       <p>O ponto da sua empresa no celular, simples e dentro da lei.</p>
       <div id="entrar-digital" hidden>
-        <button type="button" class="btn" id="usar-digital">Entrar com a digital</button>
+        <button type="button" class="btn" id="usar-digital">Entrar com ${nomeDaDigital()}</button>
         <p class="erro-form" role="alert"></p>
         <p class="s centro ou">ou entre com a senha</p>
       </div>
@@ -128,6 +132,13 @@ async function mostrarBotaoDigital(aoEntrar) {
     bloco.querySelector(".ou")?.remove();
   }
   bloco.hidden = false;
+  // Deixa o desafio pronto antes do toque (o Safari do iPhone exige; ver ../digital.js).
+  prepararEntradaComDigital();
+  const aoVoltar = () => {
+    if (!botao.isConnected) return document.removeEventListener("visibilitychange", aoVoltar);
+    if (document.visibilityState === "visible") prepararEntradaComDigital();
+  };
+  document.addEventListener("visibilitychange", aoVoltar);
   const aviso = /** @type {HTMLElement} */ (bloco.querySelector(".erro-form"));
   botao.addEventListener("click", async () => {
     aviso.textContent = "";
@@ -135,7 +146,7 @@ async function mostrarBotaoDigital(aoEntrar) {
       await comCarregando(botao, entrarComDigital);
     } catch (x) {
       const texto = mensagemDaDigital(x);
-      if (/não está mais ligada/.test(texto)) esquecerDigitalAqui();
+      if (/não está mais ligado/.test(texto)) esquecerDigitalAqui();
       aviso.textContent = texto;
       return;
     }
@@ -150,10 +161,12 @@ async function mostrarBotaoDigital(aoEntrar) {
  */
 async function oferecerDigital() {
   if (!deveOferecer(await situacaoDaDigital())) return;
-  abrirFolha(html`<h3 class="t">Entrar com a digital?</h3>
-    <p class="s">Da próxima vez, você entra só com a digital (ou o rosto) deste celular, sem digitar a senha.
-      A digital fica no celular: a Lócus não recebe nem guarda.</p>
-    <button type="button" class="btn" id="oferta-digital">Usar a digital</button>
+  const nome = nomeDaDigital();
+  prepararLigarDigital();
+  abrirFolha(html`<h3 class="t">Entrar com ${nome}?</h3>
+    <p class="s">Da próxima vez, você entra só com ${nome} deste celular, sem digitar a senha.
+      ${maiuscula(nome)} fica no celular: a Lócus não recebe nem guarda.</p>
+    <button type="button" class="btn" id="oferta-digital">Usar ${nome}</button>
     <p class="erro-form" role="alert"></p>
     <button type="button" class="link" id="agora-nao">Agora não</button>`);
   const botao = /** @type {HTMLButtonElement} */ (document.getElementById("oferta-digital"));
@@ -163,7 +176,7 @@ async function oferecerDigital() {
     try {
       await comCarregando(botao, ligarDigital);
       fecharFolha();
-      avisar("Pronto! Da próxima vez, entre com a digital.");
+      avisar(`Pronto! Da próxima vez, entre com ${nome}.`);
     } catch (x) {
       aviso.textContent = mensagemDaDigital(x);
     }
@@ -171,7 +184,7 @@ async function oferecerDigital() {
   document.getElementById("agora-nao")?.addEventListener("click", () => {
     recusarDigital();
     fecharFolha();
-    avisar("Tudo bem. Você pode ligar a digital depois, em Conta.");
+    avisar(`Tudo bem. Você pode ligar ${nome} depois, em Conta.`);
   });
 }
 

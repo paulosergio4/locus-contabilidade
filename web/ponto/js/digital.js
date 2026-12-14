@@ -78,20 +78,228 @@ export function recusarDigital() {
   gravar(CHAVE_RECUSOU, "1");
 }
 
+/*
+ * Pedido preparado antes do toque.
+ * O iPhone (Safari) só deixa pedir o Face ID ou a digital logo depois de um toque na tela. Se o app
+ * espera o servidor responder entre o toque e o pedido, o Safari pode recusar. Por isso o Ponto
+ * busca o desafio do servidor antes (quando a tela aparece) e, no toque, pede a digital na hora.
+ * Se o desafio preparado estiver velho, cai no jeito normal do Supabase (busca e pede em seguida).
+ */
+
+/** Por quanto tempo um desafio preparado é usado (o servidor pode recusar desafios velhos). */
+export const VALIDADE_PREPARO_MS = 120_000;
+
+/**
+ * @typedef {{ challenge_id: string, options: any }} Desafio
+ * @typedef {{ desafio: Desafio, em: number }} Preparo
+ */
+
+/** @type {Preparo | null} */
+let preparoEntrada = null;
+/** @type {Preparo | null} */
+let preparoLigar = null;
+
+/**
+ * O desafio preparado ainda serve?
+ * @param {Preparo | null} preparo
+ * @param {number} agora
+ * @returns {preparo is Preparo}
+ */
+export function preparoValido(preparo, agora) {
+  return Boolean(preparo && agora - preparo.em >= 0 && agora - preparo.em < VALIDADE_PREPARO_MS);
+}
+
+/** Acesso às passkeys do Supabase (a API ainda é experimental, sem tipos estáveis). */
+const passkey = () => /** @type {any} */ (db().auth).passkey;
+
+/** Busca no servidor, sem pedir nada ainda, o desafio para entrar com a digital. Falha em silêncio. */
+export async function prepararEntradaComDigital() {
+  try {
+    const { data, error } = await passkey().startAuthentication();
+    preparoEntrada = !error && data?.challenge_id && data?.options ? { desafio: data, em: Date.now() } : null;
+  } catch {
+    preparoEntrada = null; // sem internet: o toque usa o jeito normal
+  }
+}
+
+/** Busca o desafio para ligar a digital (precisa já estar logado). Falha em silêncio. */
+export async function prepararLigarDigital() {
+  try {
+    const { data, error } = await passkey().startRegistration();
+    preparoLigar = !error && data?.challenge_id && data?.options ? { desafio: data, em: Date.now() } : null;
+  } catch {
+    preparoLigar = null;
+  }
+}
+
 /** Entra com a digital. O celular mostra as contas guardadas e pede a digital. */
 export async function entrarComDigital() {
-  const { error } = await db().auth.signInWithPasskey();
-  if (error) throw error;
+  const preparo = preparoEntrada;
+  preparoEntrada = null; // cada desafio vale uma vez
+  try {
+    if (preparoValido(preparo, Date.now())) {
+      // Nada de esperar antes daqui: o pedido sai no mesmo toque (ver o comentário acima).
+      const credencial = await navigator.credentials.get({
+        publicKey: opcoesDeEntrada(preparo.desafio.options),
+      });
+      if (!credencial) throw new Error("WebAuthn ceremony failed");
+      const { error } = await passkey().verifyAuthentication({
+        challengeId: preparo.desafio.challenge_id,
+        credential: credencialEmJson(/** @type {PublicKeyCredential} */ (credencial)),
+      });
+      if (error) throw error;
+    } else {
+      const { error } = await db().auth.signInWithPasskey();
+      if (error) throw error;
+    }
+  } catch (erro) {
+    prepararEntradaComDigital(); // deixa o próximo toque pronto
+    throw erro;
+  }
   gravar(CHAVE_LIGADA, "1");
 }
 
 /** Liga a digital para quem já está logado: o celular pede a digital e guarda a chave. */
 export async function ligarDigital() {
-  const { error } = await db().auth.registerPasskey();
+  const preparo = preparoLigar;
+  preparoLigar = null;
+  /** @type {unknown} */
+  let erro = null;
+  try {
+    if (preparoValido(preparo, Date.now())) {
+      const credencial = await navigator.credentials.create({
+        publicKey: opcoesDeCadastro(preparo.desafio.options),
+      });
+      if (!credencial) throw new Error("WebAuthn ceremony failed");
+      const { error } = await passkey().verifyRegistration({
+        challengeId: preparo.desafio.challenge_id,
+        credential: credencialEmJson(/** @type {PublicKeyCredential} */ (credencial)),
+      });
+      erro = error;
+    } else {
+      const { error } = await db().auth.registerPasskey();
+      erro = error;
+    }
+  } catch (x) {
+    erro = x;
+  }
   // Este celular já estava cadastrado: para a pessoa, a digital está ligada do mesmo jeito.
-  if (error && codigoDoErro(error) !== "webauthn_credential_exists") throw error;
+  const codigo = codigoDoErro(erro);
+  if (erro && codigo !== "webauthn_credential_exists" && codigo !== "InvalidStateError") {
+    prepararLigarDigital();
+    throw erro;
+  }
   gravar(CHAVE_LIGADA, "1");
   gravar(CHAVE_RECUSOU, null);
+}
+
+/**
+ * Texto em base64url (o formato que o servidor usa) para bytes.
+ * @param {string} texto
+ * @returns {ArrayBuffer}
+ */
+export function base64urlParaBytes(texto) {
+  const base64 = texto.replace(/-/g, "+").replace(/_/g, "/");
+  const completo = base64 + "=".repeat((4 - (base64.length % 4)) % 4);
+  const binario = atob(completo);
+  const bytes = new Uint8Array(binario.length);
+  for (let i = 0; i < binario.length; i++) bytes[i] = binario.charCodeAt(i);
+  return bytes.buffer;
+}
+
+/**
+ * Bytes para texto em base64url, sem "=" no fim.
+ * @param {ArrayBuffer | ArrayBufferView} bytes
+ */
+export function bytesParaBase64url(bytes) {
+  const lista =
+    bytes instanceof ArrayBuffer
+      ? new Uint8Array(bytes)
+      : new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let binario = "";
+  for (const b of lista) binario += String.fromCharCode(b);
+  return btoa(binario).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/**
+ * @param {any[] | undefined} lista
+ * @returns {any[] | undefined}
+ */
+function credenciaisComBytes(lista) {
+  return lista?.map((c) => ({ ...c, id: base64urlParaBytes(c.id), type: c.type || "public-key" }));
+}
+
+/**
+ * Opções do servidor (JSON) para o pedido de entrada do navegador.
+ * @param {any} json
+ * @returns {PublicKeyCredentialRequestOptions}
+ */
+export function opcoesDeEntrada(json) {
+  const PKC = /** @type {any} */ (globalThis).PublicKeyCredential;
+  if (typeof PKC?.parseRequestOptionsFromJSON === "function") return PKC.parseRequestOptionsFromJSON(json);
+  const opcoes = { ...json, challenge: base64urlParaBytes(json.challenge) };
+  if (json.allowCredentials?.length) opcoes.allowCredentials = credenciaisComBytes(json.allowCredentials);
+  else delete opcoes.allowCredentials;
+  return opcoes;
+}
+
+/**
+ * Opções do servidor (JSON) para o pedido de cadastro do navegador.
+ * @param {any} json
+ * @returns {PublicKeyCredentialCreationOptions}
+ */
+export function opcoesDeCadastro(json) {
+  const PKC = /** @type {any} */ (globalThis).PublicKeyCredential;
+  if (typeof PKC?.parseCreationOptionsFromJSON === "function") return PKC.parseCreationOptionsFromJSON(json);
+  const opcoes = {
+    ...json,
+    challenge: base64urlParaBytes(json.challenge),
+    user: { ...json.user, id: base64urlParaBytes(json.user.id) },
+  };
+  if (json.excludeCredentials?.length)
+    opcoes.excludeCredentials = credenciaisComBytes(json.excludeCredentials);
+  else delete opcoes.excludeCredentials;
+  return opcoes;
+}
+
+/**
+ * Resposta do celular (entrada ou cadastro) no formato JSON que o servidor confere.
+ * @param {PublicKeyCredential} credencial
+ */
+export function credencialEmJson(credencial) {
+  const c = /** @type {any} */ (credencial);
+  if (typeof c.toJSON === "function") return c.toJSON();
+  const r = c.response;
+  /** @type {Record<string, string | undefined>} */
+  const resposta = { clientDataJSON: bytesParaBase64url(r.clientDataJSON) };
+  if (r.attestationObject) resposta.attestationObject = bytesParaBase64url(r.attestationObject);
+  if (r.authenticatorData) resposta.authenticatorData = bytesParaBase64url(r.authenticatorData);
+  if (r.signature) resposta.signature = bytesParaBase64url(r.signature);
+  if (r.userHandle) resposta.userHandle = bytesParaBase64url(r.userHandle);
+  return {
+    id: c.id,
+    rawId: c.id,
+    response: resposta,
+    type: c.type,
+    clientExtensionResults: c.getClientExtensionResults?.() ?? {},
+    authenticatorAttachment: c.authenticatorAttachment ?? undefined,
+  };
+}
+
+/** @param {string} texto */
+export const maiuscula = (texto) => texto.charAt(0).toUpperCase() + texto.slice(1);
+
+/**
+ * Como o celular chama o desbloqueio: no iPhone e no iPad é o Face ID (ou o Touch ID).
+ * @param {string} [agente] navigator.userAgent
+ * @param {number} [toques] navigator.maxTouchPoints
+ */
+export function nomeDaDigital(
+  agente = globalThis.navigator?.userAgent ?? "",
+  toques = globalThis.navigator?.maxTouchPoints ?? 0,
+) {
+  const apple = /iphone|ipad|ipod/i.test(agente) || (agente.includes("Macintosh") && toques > 1);
+  return apple ? "o Face ID" : "a digital";
 }
 
 /**
@@ -140,17 +348,18 @@ function codigoDoErro(erro) {
  * @returns {string}
  */
 export function mensagemDaDigital(erro) {
+  const nome = nomeDaDigital();
   const codigo = codigoDoErro(erro);
   const texto = erro && typeof erro === "object" && "message" in erro ? String(erro.message) : String(erro);
   if (codigo === "passkey_disabled" || /passkey.*(disabled|not enabled)/i.test(texto))
-    return "A entrada com a digital ainda não foi liberada. Entre com a senha.";
+    return `A entrada com ${nome} ainda não foi liberada. Entre com a senha.`;
   if (
     /ERROR_CEREMONY_ABORTED|NotAllowedError|AbortError/.test(codigo) ||
     /not allowed|cancel|aborted|timed out/i.test(texto)
   )
-    return "A digital não foi lida. Tente de novo ou entre com a senha.";
+    return "A leitura não deu certo. Tente de novo ou entre com a senha.";
   if (codigo === "webauthn_credential_not_found" || /credential.*not found/i.test(texto))
-    return "Esta digital não está mais ligada. Entre com a senha e ligue de novo em Conta.";
+    return `Este celular não está mais ligado para entrar com ${nome}. Entre com a senha e ligue de novo em Conta.`;
   if (codigo === "webauthn_challenge_expired" || codigo === "webauthn_challenge_not_found")
     return "Demorou demais. Tente de novo.";
   if (codigo === "too_many_passkeys") return "Esta conta já tem aparelhos demais. Tire um em Conta.";
@@ -158,8 +367,8 @@ export function mensagemDaDigital(erro) {
     return "Confirme o seu e-mail antes de entrar (veja a caixa de entrada).";
   if (codigo === "user_banned") return "Este acesso está bloqueado. Fale com o seu gerente.";
   if (/does not support WebAuthn|NotSupportedError/i.test(`${codigo} ${texto}`))
-    return "Este navegador não deixa usar a digital. Entre com a senha.";
+    return `Este navegador não deixa usar ${nome}. Entre com a senha.`;
   if (/Failed to fetch|NetworkError|network/i.test(texto))
     return "Sem conexão. Confira a internet e tente de novo.";
-  return "Não deu para usar a digital agora. Entre com a senha.";
+  return `Não deu para usar ${nome} agora. Entre com a senha.`;
 }

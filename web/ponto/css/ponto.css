@@ -197,6 +197,13 @@ fieldset.dias label {
   margin-top: 6px;
 }
 
+/* Endereço do Ponto para copiar e abrir no Safari (iPhone) */
+.endereco {
+  margin: 8px 0;
+  word-break: break-all;
+  user-select: all;
+}
+
 /* Entrar com a digital: aviso "ou entre com a senha" na entrada e o bloco da Conta */
 .login .ou {
   margin: 14px 0 4px;

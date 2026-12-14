@@ -23,6 +23,8 @@ import {
   ligarDigital,
   listarDigitais,
   mensagemDaDigital,
+  nomeDaDigital,
+  prepararLigarDigital,
   removerDigital,
 } from "../digital.js";
 
@@ -73,13 +75,14 @@ async function blocoDigital() {
   }
   if (!disponivel && aparelhos.length === 0) return "";
   const ligadaAqui = digitalLigadaAqui() && aparelhos.length > 0;
+  const nome = nomeDaDigital();
   return html`<div class="digital">
-    <h3 class="t">Entrar com a digital</h3>
+    <h3 class="t">Entrar com ${nome}</h3>
     <p class="s">
       ${
         ligadaAqui
-          ? "Ligada neste celular. Para entrar, toque em Entrar com a digital."
-          : "Entre só com a digital (ou o rosto) do celular, sem digitar a senha. A senha continua valendo."
+          ? `Ligado neste celular. Para entrar, toque em Entrar com ${nome}.`
+          : `Entre só com ${nome} do celular, sem digitar a senha. A senha continua valendo.`
       }
     </p>
     ${aparelhos.map(
@@ -92,7 +95,7 @@ async function blocoDigital() {
     )}
     ${
       disponivel && !ligadaAqui
-        ? html`<button type="button" class="btn ghost" id="ligar-digital">Ligar a digital neste celular</button>`
+        ? html`<button type="button" class="btn ghost" id="ligar-digital">Ligar ${nome} neste celular</button>`
         : ""
     }
     <p class="erro-form" role="alert"></p>
@@ -106,13 +109,15 @@ async function blocoDigital() {
 function ligarBlocoDigital(raiz, sinal) {
   const aviso = /** @type {HTMLElement | null} */ (raiz.querySelector(".digital .erro-form"));
   const ligar = /** @type {HTMLButtonElement | null} */ (raiz.querySelector("#ligar-digital"));
+  // Deixa o desafio pronto antes do toque (o Safari do iPhone exige; ver ../digital.js).
+  if (ligar) prepararLigarDigital();
   ligar?.addEventListener(
     "click",
     async () => {
       if (aviso) aviso.textContent = "";
       try {
         await comCarregando(ligar, ligarDigital);
-        avisar("Pronto! Da próxima vez, entre com a digital.");
+        avisar(`Pronto! Da próxima vez, entre com ${nomeDaDigital()}.`);
         recarregarTela();
       } catch (x) {
         if (aviso) aviso.textContent = mensagemDaDigital(x);
@@ -124,14 +129,16 @@ function ligarBlocoDigital(raiz, sinal) {
     botao.addEventListener(
       "click",
       async () => {
-        if (!confirm("Tirar a digital deste aparelho? Quem usar esse aparelho vai entrar com a senha."))
+        if (
+          !confirm(`Tirar ${nomeDaDigital()} deste aparelho? Quem usar esse aparelho vai entrar com a senha.`)
+        )
           return;
         if (aviso) aviso.textContent = "";
         try {
           // Não dá para saber qual chave é deste celular; se for a última, este também deixa de usar.
           const eraUltima = raiz.querySelectorAll("[data-tirar-digital]").length === 1;
           await removerDigital(/** @type {HTMLElement} */ (botao).dataset.tirarDigital ?? "", eraUltima);
-          avisar("Digital tirada.");
+          avisar("Pronto, tirado deste aparelho.");
           recarregarTela();
         } catch (x) {
           if (aviso) aviso.textContent = mensagemDaDigital(x);
