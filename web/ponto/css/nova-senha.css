@@ -18,7 +18,7 @@
   font-weight: 700;
 }
 .nova-senha .selo.aviso {
-  color: var(--copper);
+  color: var(--warn);
 }
 .nova-senha .selo + h3 {
   margin-top: 16px !important;

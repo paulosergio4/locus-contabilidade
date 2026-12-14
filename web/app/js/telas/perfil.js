@@ -67,7 +67,7 @@ export async function montar(_ctx) {
       </div>
     </div>
     <div class="sec"></div>
-    <button type="button" class="btn ghost" id="sair">${ic("out")}Sair</button>`;
+    <button type="button" class="link" id="sair">Sair</button>`;
 
   return {
     conteudo,

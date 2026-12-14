@@ -29,6 +29,13 @@ Formato: o que mudou, do mais novo para o mais antigo. Versões seguem `maior.me
 - Ponto: toda vez que abre, pede a digital ou a senha (`web/ponto/js/trava.js`), e de novo quando volta depois de
   1 minuto fora. O acesso guardado no aparelho é encerrado, não só escondido. Exceções: link de confirmação do
   e-mail e a volta da página de senha nova. `VERSAO` do service worker passou para `locus-ponto-v11`.
+- Design (regras de tela): o app do escritório passa a seguir o padrão do Ponto. Botão principal em oliva com texto
+  claro, títulos em Mulish Light e "Esqueci a senha", "Voltar" e "Sair" como link discreto; o `ponto.css` deixou
+  de repetir essas regras. Cinza fraco (`--dim`) mais escuro e abas e títulos de seção em 12 px, para passar de 4,5:1.
+  Cobre só no ponto do logo: foco, abas, selos, avisos, ícones e barras do site voltaram ao oliva e à sálvia;
+  o número sobre as abas ficou vermelho, como aviso.
+  Site: menu de três linhas no celular (abaixo de 860 px) e o cabeçalho fixo não cobre mais o título da seção.
+  `VERSAO` dos service workers: `locus-app-v8` e `locus-ponto-v12`.
 
 ## 0.2.0 · 16/11/2026
 

@@ -33,7 +33,7 @@ export function mostrarLogin(aoEntrar) {
         <button class="btn" type="submit">Entrar</button>
         <p class="erro-form" role="alert"></p>
       </form>
-      <button type="button" class="btn ghost" id="esqueci">Esqueci a senha</button>
+      <button type="button" class="link" id="esqueci">Esqueci a senha</button>
       <div class="sp"></div>
       <p class="s">Primeiro acesso? A Lócus manda o seu login e uma senha provisória pelo WhatsApp.</p>`,
   );
@@ -67,7 +67,7 @@ function mostrarEsqueci(aoEntrar) {
         <button class="btn" type="submit">Enviar link</button>
         <p class="erro-form" role="alert"></p>
       </form>
-      <button type="button" class="btn ghost" id="voltar-login">Voltar</button>
+      <button type="button" class="link" id="voltar-login">Voltar</button>
       <div class="sp"></div>
       <p class="s">Não chegou? Fale com a Lócus no WhatsApp que a gente cria uma senha provisória.</p>`,
   );

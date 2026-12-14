@@ -214,6 +214,35 @@
     });
 })();
 
+/* ===== Menu do celular ===== */
+(function () {
+  var hdr = document.getElementById("topo"),
+    btn = document.getElementById("menu-btn"),
+    lista = document.getElementById("menu-site");
+  if (!hdr || !btn || !lista) return;
+  function abrir(sim) {
+    hdr.classList.toggle("menu-aberto", sim);
+    btn.setAttribute("aria-expanded", sim ? "true" : "false");
+    btn.setAttribute("aria-label", sim ? "Fechar o menu" : "Abrir o menu");
+  }
+  btn.addEventListener("click", function () {
+    abrir(!hdr.classList.contains("menu-aberto"));
+  });
+  // fecha ao escolher uma seção, ao apertar Esc ou ao tocar fora do cabeçalho
+  lista.addEventListener("click", function (e) {
+    if (e.target instanceof Element && e.target.closest("a")) abrir(false);
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && hdr.classList.contains("menu-aberto")) {
+      abrir(false);
+      btn.focus();
+    }
+  });
+  document.addEventListener("click", function (e) {
+    if (e.target instanceof Node && !hdr.contains(e.target)) abrir(false);
+  });
+})();
+
 /* ===== Simulador MEI ou Nano (valores de 2026) ===== */
 (function () {
   var form = document.getElementById("sim-form");
