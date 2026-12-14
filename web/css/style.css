@@ -1430,7 +1430,7 @@ img {
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #d9a06f;
+  color: #c7d1bc; /* sálvia clara: o cobre fica só no ponto do logo */
   border-top: 2px solid #9ba88f;
   padding-top: 14px;
 }
