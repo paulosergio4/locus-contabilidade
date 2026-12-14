@@ -164,7 +164,7 @@ export async function ligarDigital() {
   const preparo = preparoLigar;
   preparoLigar = null;
   /** @type {unknown} */
-  let erro = null;
+  let erro;
   try {
     if (preparoValido(preparo, Date.now())) {
       const credencial = await navigator.credentials.create({
