@@ -288,6 +288,12 @@ header {
     font-size: 0.82rem;
   }
 }
+/* Com o botão do menu, o cabeçalho fica apertado no celular: fica só "Lócus" ao lado do símbolo. */
+@media (max-width: 560px) {
+  .nav .brand-name small {
+    display: none;
+  }
+}
 @media (max-width: 480px) {
   .nav {
     gap: 12px;
