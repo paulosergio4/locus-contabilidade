@@ -144,6 +144,19 @@ for (const [papel, telas] of cenarios) {
   )
     erros.push("trava: as abas ficaram à mostra");
   await pagina.screenshot({ path: `${saida}/trava-entrada.png` });
+  // Enter no campo de senha envia o formulário (vazio, o próprio app avisa o que falta).
+  await pagina.press("#c-senha", "Enter");
+  await pagina.waitForTimeout(200);
+  if (!/Preencha/.test(await pagina.locator("#form-entrar .erro-form").innerText()))
+    erros.push("entrada: Enter não enviou o formulário");
+  // No computador o Ponto não oferece a digital (nem botão, nem pergunta).
+  if (
+    await pagina
+      .locator("#entrar-digital")
+      .isVisible()
+      .catch(() => false)
+  )
+    erros.push("entrada: digital apareceu no computador");
   await pagina.close();
 }
 

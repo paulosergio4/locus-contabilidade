@@ -10,6 +10,7 @@
  * Precisa estar ligado no Supabase: Authentication → Passkeys (ver ecossistema/supabase/README.md).
  */
 import { db } from "./banco.js";
+import { ehCelular } from "./instalar.js";
 
 /** Marca, neste aparelho, que a digital foi ligada aqui (mostra o botão em destaque na entrada). */
 const CHAVE_LIGADA = "locus-ponto.digital";
@@ -37,9 +38,12 @@ function gravar(chave, valor) {
 
 /**
  * O aparelho tem leitor de digital, rosto ou PIN que o navegador deixa usar?
+ * Só no celular: no computador o Ponto entra só com a senha (sem botão, sem pergunta e sem a
+ * janela do Windows Hello), a pedido do Paulo em 15/12.
  * @returns {Promise<boolean>}
  */
 export async function digitalDisponivel() {
+  if (!ehCelular(navigator.userAgent, navigator.maxTouchPoints)) return false;
   try {
     const credencial = /** @type {any} */ (globalThis).PublicKeyCredential;
     if (!credencial || typeof credencial.isUserVerifyingPlatformAuthenticatorAvailable !== "function") {
