@@ -9,6 +9,8 @@
 --     a chave fica só no servidor, nunca no banco);
 --   * numeração da DPS por CNPJ e série (o governo recusa número repetido);
 --   * pendências de envio (quando a rede ou o governo falham, a nota assinada espera aqui);
+--   * tributos da empresa no Simples (alíquota do ISS e percentual do Simples), que a Lócus confere;
+--   * a hora do envio na nota (enviada_em), para conferir envios que ficaram sem resposta;
 --   * bucket "notas" para o PDF e o XML, que o cliente baixa por link temporário.
 -- Nada disso é visível para o app: só o servidor lê e escreve.
 -- =============================================================================
@@ -45,20 +47,42 @@ $$;
 
 create table ecossistema_privado.nota_pendentes (
   id text primary key,
-  nota_id uuid references ecossistema.nota_emitidas (id) on delete set null,
+  conta_id uuid not null references ecossistema.contas (id) on delete cascade,
+  -- Entrada do RetryStore da biblioteca open-nfse (XML assinado, tentativas, próximo horário).
   conteudo jsonb not null,
   criado_em timestamptz not null default now()
 );
+create index nota_pendentes_conta_idx on ecossistema_privado.nota_pendentes (conta_id);
 comment on table ecossistema_privado.nota_pendentes is
   'Envios que falharam por rede ou instabilidade do governo. O emissor tenta de novo.';
+
+-- Tributos de quem está no Simples (ME/EPP). O MEI não precisa: a nota sai sem alíquota.
+-- Quem preenche é a Lócus (SQL ou, no futuro, a área da equipe), depois de conferir.
+create table ecossistema_privado.nota_empresa_tributos (
+  conta_id uuid primary key references ecossistema.contas (id) on delete cascade,
+  aliquota_iss numeric(5, 2) check (aliquota_iss between 2 and 5),
+  percentual_simples numeric(5, 2) check (percentual_simples between 0 and 33),
+  conferido_por text,
+  atualizado_em timestamptz not null default now()
+);
+comment on table ecossistema_privado.nota_empresa_tributos is
+  'Alíquota do ISS e percentual do Simples de cada empresa (ME/EPP), conferidos pela Lócus.';
+
+-- Hora em que o emissor pegou ou enviou a nota. Junto com provedor_ref (número da DPS),
+-- permite saber se uma nota ficou sem resposta e perguntar ao governo o que houve.
+alter table ecossistema.nota_emitidas add column enviada_em timestamptz;
+create index nota_emitidas_fila_idx on ecossistema.nota_emitidas (pedida_em)
+  where situacao in ('na_fila', 'cancelando');
 
 -- Ninguém do app chega nessas tabelas. O esquema privado é usável pelo app só para as
 -- funções de checagem; por isso a trava fica explícita em cada objeto novo.
 alter table ecossistema_privado.nota_certificados_cofre enable row level security;
 alter table ecossistema_privado.nota_dps_numero enable row level security;
 alter table ecossistema_privado.nota_pendentes enable row level security;
+alter table ecossistema_privado.nota_empresa_tributos enable row level security;
 revoke all on ecossistema_privado.nota_certificados_cofre,
-  ecossistema_privado.nota_dps_numero, ecossistema_privado.nota_pendentes
+  ecossistema_privado.nota_dps_numero, ecossistema_privado.nota_pendentes,
+  ecossistema_privado.nota_empresa_tributos
   from public, anon, authenticated;
 revoke all on function ecossistema_privado.nota_proximo_dps(text, text) from public, anon, authenticated;
 
@@ -73,10 +97,12 @@ end;
 $$;
 grant usage on schema ecossistema, ecossistema_privado to locus_emissor;
 grant select on ecossistema.nota_empresas, ecossistema.contas to locus_emissor;
+-- O app não pode escrever enviada_em (só as colunas do pedido, ver a migração do Nota).
 grant select, update on ecossistema.nota_emitidas to locus_emissor;
 grant select, insert, update on ecossistema.nota_certificados to locus_emissor;
 grant select, insert, update, delete on ecossistema_privado.nota_certificados_cofre,
   ecossistema_privado.nota_dps_numero, ecossistema_privado.nota_pendentes to locus_emissor;
+grant select on ecossistema_privado.nota_empresa_tributos to locus_emissor;
 grant execute on function ecossistema_privado.nota_proximo_dps(text, text) to locus_emissor;
 create policy "emissor: tudo" on ecossistema_privado.nota_certificados_cofre
   for all to locus_emissor using (true) with check (true);
@@ -84,6 +110,8 @@ create policy "emissor: tudo" on ecossistema_privado.nota_dps_numero
   for all to locus_emissor using (true) with check (true);
 create policy "emissor: tudo" on ecossistema_privado.nota_pendentes
   for all to locus_emissor using (true) with check (true);
+create policy "emissor: ler" on ecossistema_privado.nota_empresa_tributos
+  for select to locus_emissor using (true);
 create policy "emissor: ler" on ecossistema.nota_emitidas
   for select to locus_emissor using (true);
 create policy "emissor: gravar resultado" on ecossistema.nota_emitidas

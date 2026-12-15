@@ -156,14 +156,21 @@ export function pedidoDeNovo(nota) {
   };
 }
 
+/** Consulta pública oficial da NFS-e pela chave de acesso (vale para sempre, sem login). */
+export const CONSULTA_NFSE = "https://www.nfse.gov.br/ConsultaPublica/?tpc=1&chave=";
+
 /**
- * Mensagem pronta para mandar a nota ao cliente pelo WhatsApp.
- * @param {{ numero: string | null, valor_centavos: number, link_pdf: string | null }} nota
+ * Mensagem pronta para mandar a nota ao cliente pelo WhatsApp. Leva o link da consulta
+ * pública do governo (o PDF fica num bucket privado, com link que vence em minutos).
+ * @param {{ numero: string | null, valor_centavos: number, chave: string | null, tipo?: "servico" | "produto" }} nota
  * @param {string} empresa nome da empresa que emitiu
  */
 export function mensagemDaNota(nota, empresa) {
   const numero = nota.numero ? ` nº ${nota.numero}` : "";
-  const link = nota.link_pdf ? `\n${nota.link_pdf}` : "";
+  const link =
+    nota.chave && nota.tipo !== "produto"
+      ? `\nConfira no site do governo: ${CONSULTA_NFSE}${nota.chave}`
+      : "";
   return `Olá! Segue a nota fiscal${numero} de ${reais(nota.valor_centavos)}, emitida por ${empresa}.${link}`;
 }
 

@@ -10,6 +10,7 @@ import { competenciaBR, dataHoraBR, documentoBR, reais } from "../../../comparti
 import { html } from "../../../compartilhado/js/html.js";
 import { abrirFolha, avisar, comCarregando, fecharFolha } from "../../../compartilhado/js/ui.js";
 import { campo, item, linha, pill, recarregarTela, vazio } from "../../../app/js/componentes.js";
+import { abrirArquivo, nomeDoArquivo } from "../arquivos.js";
 import { db, mensagemDeErro } from "../banco.js";
 import { SITUACOES, diaBR, linkWhatsApp, mensagemDaNota, nomeDoTipo, resumo } from "../calculo.js";
 import { explicarRecusa } from "../erros-fiscais.js";
@@ -34,6 +35,8 @@ function somarMes(mes, passo) {
 function abrirNota(n) {
   const recusa = n.situacao === "recusada" ? explicarRecusa(n.motivo_recusa) : null;
   const zap = linkWhatsApp(mensagemDaNota(n, nomeDaEmpresa()), n.tomador?.telefone);
+  // A nota cancelada também tem PDF (com a tarja "cancelada"), para guardar.
+  const comArquivo = n.situacao === "autorizada" || n.situacao === "cancelada";
   abrirFolha(html`<h3 class="t">${nomeDoTipo(n.tipo)}${n.numero ? ` nº ${n.numero}` : ""}</h3>
     <p class="s">${pill(SITUACOES[n.situacao])}</p>
     ${
@@ -56,9 +59,9 @@ function abrirNota(n) {
     ${n.extra ? linha("Cobrança", "Nota extra (acima do plano)") : ""}
     ${n.motivo_cancelamento ? linha("Motivo do cancelamento", n.motivo_cancelamento) : ""}
     <div class="acoes-nota">
-      ${n.situacao === "autorizada" && n.link_pdf ? html`<a class="btn" href="${n.link_pdf}" target="_blank" rel="noopener">Baixar PDF</a>` : ""}
+      ${comArquivo && n.link_pdf ? html`<button type="button" class="btn" data-arquivo="pdf">Baixar PDF</button>` : ""}
       ${n.situacao === "autorizada" ? html`<a class="btn ghost" href="${zap}" target="_blank" rel="noopener">Mandar pelo WhatsApp</a>` : ""}
-      ${n.situacao === "autorizada" && n.link_xml ? html`<a class="btn ghost" href="${n.link_xml}" target="_blank" rel="noopener">Baixar XML</a>` : ""}
+      ${comArquivo && n.link_xml ? html`<button type="button" class="btn ghost" data-arquivo="xml">Baixar XML</button>` : ""}
       ${
         n.situacao === "recusada"
           ? html`<button type="button" class="btn" data-ir="emitir/${n.id}" data-fechar-folha>Corrigir e emitir de novo</button>
@@ -72,6 +75,26 @@ function abrirNota(n) {
       }
     </div>`);
   document.getElementById("cancelar-nota")?.addEventListener("click", () => abrirCancelamento(n));
+  for (const botao of document.querySelectorAll("#sheet [data-arquivo]")) {
+    botao.addEventListener("click", () =>
+      baixar(n, /** @type {"pdf" | "xml"} */ (botao.getAttribute("data-arquivo"))),
+    );
+  }
+}
+
+/**
+ * Abre o PDF ou o XML da nota por link assinado (temporário).
+ * @param {NotaEmitida} n
+ * @param {"pdf" | "xml"} tipo
+ */
+async function baixar(n, tipo) {
+  const caminho = tipo === "pdf" ? n.link_pdf : n.link_xml;
+  if (!caminho) return;
+  try {
+    await abrirArquivo(caminho, nomeDoArquivo(n.numero, tipo));
+  } catch (erro) {
+    avisar(`Não consegui abrir o arquivo. ${mensagemDeErro(erro)}`, "erro");
+  }
 }
 
 /** Pedido de cancelamento, com o motivo exigido pela Sefaz e pela prefeitura. @param {NotaEmitida} n */

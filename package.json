@@ -11,13 +11,14 @@
     "verificar": "npm run lint && npm run tipos && npm test",
     "lint": "eslint . && stylelint \"web/**/*.css\" && prettier --check .",
     "formatar": "prettier --write . && eslint . --fix && stylelint \"web/**/*.css\" --fix",
-    "tipos": "tsc -p jsconfig.json",
-    "test": "node --test \"testes/unidade/*.test.js\"",
+    "tipos": "tsc -p jsconfig.json && tsc -p ecossistema/emissor/jsconfig.json",
+    "test": "node --test \"testes/unidade/*.test.js\" && npm --prefix ecossistema/emissor test",
     "test:banco": "bash testes/banco/rodar.sh",
     "servir": "npx --yes http-server web -p 8080 -c-1",
     "vendor": "node ferramentas/copiar-vendor.js",
     "visual:ponto": "node testes/visual/telas-ponto.mjs",
-    "visual:nota": "node testes/visual/telas-nota.mjs"
+    "visual:nota": "node testes/visual/telas-nota.mjs",
+    "emissor:instalar": "npm ci --prefix ecossistema/emissor"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

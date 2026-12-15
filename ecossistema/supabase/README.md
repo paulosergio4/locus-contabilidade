@@ -30,6 +30,17 @@ Testar antes de aplicar: `npm run test:banco` (aplica escritório e Ecossistema 
 | `nota_guias` | DAS do MEI e do Simples | Membros | Só o servidor |
 | `nota_certificados` | Titular e validade do certificado A1 | Membros | Só o servidor (o arquivo fica com o emissor) |
 
+Só o emissor (usuário `locus_emissor`), no esquema `ecossistema_privado`:
+
+| Tabela                    | Guarda                                                                         |
+| ------------------------- | ------------------------------------------------------------------------------ |
+| `nota_certificados_cofre` | Certificado A1 e senha de cada empresa, cifrados (a chave fica só no servidor) |
+| `nota_dps_numero`         | Último número da DPS por CNPJ e série (`nota_proximo_dps`, atômica)            |
+| `nota_pendentes`          | Envios que falharam por rede ou governo, para reenviar                         |
+| `nota_empresa_tributos`   | Alíquota do ISS e percentual do Simples (ME/EPP), conferidos pela Lócus        |
+
+PDF e XML ficam no bucket privado `notas` (`<conta>/<nota>.pdf`); quem é da empresa baixa por link assinado.
+
 "Gestor" = dono ou gerente da conta.
 
 ## Regras do Lócus Nota no banco
@@ -58,6 +69,6 @@ Testar antes de aplicar: `npm run test:banco` (aplica escritório e Ecossistema 
 
 ## Aplicado no projeto
 
-Todas as migrações desta pasta foram aplicadas em 12/12/2026 no projeto `locus-contabilidade` pelo conector do Supabase. Os
+Todas as migrações desta pasta, **menos a `20261213000000_ecossistema_nota_emissor.sql`**, foram aplicadas em 12/12/2026 no projeto `locus-contabilidade` pelo conector do Supabase. Os
 nomes dos arquivos usam a mesma data e hora registradas no banco. Migrações novas do Ecossistema seguem o mesmo
 caminho (conector ou SQL Editor); o `supabase db push` só conhece a pasta `supabase/` do escritório.

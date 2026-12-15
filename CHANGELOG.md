@@ -21,6 +21,11 @@ Formato: o que mudou, do mais novo para o mais antigo. Versões seguem `maior.me
   quando o fornecedor da API de notas for escolhido.
 - Lócus Nota MEI passa a ter 5 notas por mês (R$ 29,90), e o teste grátis vira uma nota grátis (migração
   `20261212232751_ecossistema_nota_teste_uma_nota.sql`).
+- Emissor do Lócus Nota em `ecossistema/emissor/` (Node.js, biblioteca open-nfse): NFS-e direto no Sistema
+  Nacional, sem fornecedor. Fila, reenvio de pendências, conferência de envios sem resposta (nota nunca sai
+  em dobro), cancelamento, PDF próprio (DANFSe, NT 008) e cofre do certificado A1 com AES-256-GCM.
+  Migração `20261213000000_ecossistema_nota_emissor.sql` testada, **ainda não aplicada**.
+- App do Nota abre PDF e XML por link assinado; o WhatsApp leva o link da consulta pública do governo.
 
 ## 0.2.0 · 16/11/2026
 

@@ -74,10 +74,23 @@ Regras sem tela, testadas em `testes/unidade/nota-*.test.js`:
 
 Fotos das telas: `npm run visual:nota`.
 
+### Emissor (servidor que manda as notas)
+
+Fica em `ecossistema/emissor/` (Node.js): pega as notas "na_fila", emite direto no Sistema Nacional da
+NFS-e (API grátis, sem fornecedor), gera o PDF (DANFSe, NT 008), grava número, PDF, XML ou o motivo da
+recusa e atende os pedidos de cancelamento. O certificado A1 de cada empresa fica cifrado (AES-256-GCM).
+Passo a passo e onde rodar: [emissor/README.md](emissor/README.md).
+
+No app, o PDF e o XML abrem por link assinado e temporário (`web/nota/js/arquivos.js`); o WhatsApp leva
+o link da consulta pública do governo.
+
 ### Antes de abrir o Lócus Nota
 
 1. Migração `20261212225627_ecossistema_nota.sql` já aplicada no Supabase (12/12/2026).
-2. Escolher o fornecedor da API de notas e criar a função no servidor que pega as notas "na_fila",
-   emite e grava o resultado (número, PDF, XML ou motivo da recusa) e trata os pedidos de cancelamento.
-3. Ligar as guias pelo Serpro (Integra Contador), junto com o Robô fiscal do escritório.
-4. Contador responsável conferir a tabela de `servicos.js` e as mensagens de `erros-fiscais.js`.
+2. Migração `20261213000000_ecossistema_nota_emissor.sql` (cofre, numeração da DPS, usuário
+   `locus_emissor`, bucket `notas`): **ainda não aplicada**, espera o ok do Paulo.
+3. Testar o emissor na produção restrita com um certificado A1 de teste; depois colocar no ar.
+4. Ligar as guias pelo Serpro (Integra Contador), junto com o Robô fiscal do escritório.
+5. Contador responsável conferir [CONFERENCIA-CONTADOR.md](CONFERENCIA-CONTADOR.md) e as mensagens de
+   `erros-fiscais.js`.
+6. NF-e (nota de produto) fica para quando houver o primeiro cliente do plano Empresa.

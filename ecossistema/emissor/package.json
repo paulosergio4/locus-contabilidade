@@ -8,13 +8,18 @@
     "node": ">=22.19"
   },
   "scripts": {
-    "rodar": "node js/rodar.js",
-    "uma-vez": "node js/rodar.js --uma-vez",
-    "guardar-certificado": "node js/guardar-certificado.js",
+    "rodar": "node --env-file-if-exists=.env js/rodar.js",
+    "uma-vez": "node --env-file-if-exists=.env js/rodar.js --uma-vez",
+    "guardar-certificado": "node --env-file-if-exists=.env js/guardar-certificado.js",
+    "gerar-chave": "node js/gerar-chave.js",
+    "testar": "node js/testar-restrita.js",
     "test": "node --test \"testes/*.test.js\""
   },
   "dependencies": {
     "open-nfse": "0.12.2",
     "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.23.1"
   }
 }

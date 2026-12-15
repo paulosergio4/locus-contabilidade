@@ -1,6 +1,6 @@
 /**
  * Monta o pedido de emissão da biblioteca open-nfse a partir da nota que o app gravou.
- * Função pura (sem rede, sem banco): testada em testes/unidade/nota-emissor-montar.test.js.
+ * Função pura (sem rede, sem banco): testada em ecossistema/emissor/testes/montar-nota.test.js.
  *
  * O app guarda o que o cliente entende (quem, o quê, quanto). Aqui entra a parte técnica:
  * código nacional do serviço, regime no Simples, município, série e número da DPS.

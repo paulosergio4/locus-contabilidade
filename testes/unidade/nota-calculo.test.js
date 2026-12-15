@@ -85,13 +85,15 @@ test("emitir de novo copia cliente e itens sem mexer na nota antiga", () => {
 });
 
 test("mensagem e link do WhatsApp", () => {
-  const texto = mensagemDaNota(
-    { numero: "12", valor_centavos: 15000, link_pdf: "https://x/n.pdf" },
-    "Salão da Mari",
-  );
+  const texto = mensagemDaNota({ numero: "12", valor_centavos: 15000, chave: "3152006" }, "Salão da Mari");
   assert.equal(
     texto,
-    "Olá! Segue a nota fiscal nº 12 de R$ 150,00, emitida por Salão da Mari.\nhttps://x/n.pdf",
+    "Olá! Segue a nota fiscal nº 12 de R$ 150,00, emitida por Salão da Mari.\n" +
+      "Confira no site do governo: https://www.nfse.gov.br/ConsultaPublica/?tpc=1&chave=3152006",
+  );
+  assert.equal(
+    mensagemDaNota({ numero: null, valor_centavos: 100, chave: null }, "X"),
+    "Olá! Segue a nota fiscal de R$ 1,00, emitida por X.",
   );
   assert.equal(linkWhatsApp("oi", "(37) 99999-0000"), "https://wa.me/5537999990000?text=oi");
   assert.equal(linkWhatsApp("oi", null), "https://wa.me/?text=oi");
