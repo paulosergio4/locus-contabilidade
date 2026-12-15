@@ -43,6 +43,15 @@ function erro(form, texto) {
  */
 function ligar(id, conferir, tarefa) {
   const form = /** @type {HTMLFormElement} */ (document.getElementById(id));
+  // Enter em qualquer campo envia o formulário (garante no computador, mesmo com a lista de
+  // sugestões do navegador aberta ou em navegadores que não enviam sozinhos).
+  form.addEventListener("keydown", (e) => {
+    const alvo = /** @type {HTMLElement} */ (e.target);
+    if (e.key !== "Enter" || e.isComposing || alvo.tagName !== "INPUT") return;
+    e.preventDefault();
+    const botao = /** @type {HTMLButtonElement | null} */ (form.querySelector('button[type="submit"]'));
+    if (!botao?.disabled) form.requestSubmit(); // já enviando: não envia de novo
+  });
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const dados = lerFormulario(form);
