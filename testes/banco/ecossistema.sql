@@ -359,3 +359,18 @@ do $$ begin
   end;
 end $$;
 commit;
+
+-- ------------------------------------------------- RH vê e cuida da equipe -----
+-- Gina vira RH da padaria: passa a ver o ponto de todos, como o gerente.
+update ecossistema.conta_membros set papel = 'rh' where usuario_id = :'G';
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'G', true);
+do $$ begin
+  if not ecossistema_privado.eh_gestor((select conta_id from ecossistema.conta_membros where usuario_id = auth.uid())) then
+    raise exception 'FALHOU: RH não é gestor da conta';
+  end if;
+  if (select count(*) from ecossistema.ponto_marcacoes) < 2 then raise exception 'FALHOU: RH não vê as batidas da equipe'; end if;
+  if (select count(*) from ecossistema.contas) <> 1 then raise exception 'FALHOU: RH vê conta de outra empresa'; end if;
+end $$;
+commit;
