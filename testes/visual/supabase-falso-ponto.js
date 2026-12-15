@@ -1,5 +1,6 @@
 // Supabase de mentira para o Lócus Ponto: tabelas do esquema "ecossistema" em memória.
-// Usado só por testes/visual/telas-ponto.mjs. ?papel=dono ou ?papel=funcionario escolhe quem entra.
+// Usado só por testes/visual/telas-ponto.mjs. ?papel=dono, ?papel=funcionario ou ?papel=dono-bate
+// (dona que também bate ponto) escolhe quem entra.
 (function () {
   const papel = new URLSearchParams(location.search).get("papel") || "dono";
   const DONO = "d0000000-0000-0000-0000-000000000001";
@@ -103,6 +104,19 @@
       },
     ],
   };
+  if (papel === "dono-bate") {
+    db.ponto_funcionarios.push({
+      id: "p0",
+      conta_id: CONTA,
+      usuario_id: DONO,
+      nome: "Marta Dona",
+      cpf: "39053344705",
+      escala_id: "e1",
+      admissao: null,
+      ativo: true,
+      convite_codigo: null,
+    });
+  }
   // Dias anteriores do mês: jornada completa, com 1 hora extra em dias pares.
   const diaHoje = Number(hoje.slice(8));
   for (let d = 1; d < diaHoje; d += 1) {

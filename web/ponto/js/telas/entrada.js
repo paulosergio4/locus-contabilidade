@@ -76,13 +76,13 @@ export function mostrarEntrada(aoEntrar) {
       <form id="form-entrar" novalidate>
         ${campo({ nome: "login", rotulo: "CPF ou e-mail", obrigatorio: true })}
         ${campo({ nome: "senha", rotulo: "Senha", tipo: "password", obrigatorio: true })}
+        <button type="button" class="link esqueci" id="esqueci">Esqueci minha senha</button>
         <button class="btn" type="submit">Entrar</button>
         <p class="erro-form" role="alert"></p>
       </form>
-      <div class="sp"></div>
-      <p class="s">Primeira vez aqui?</p>
-      <button type="button" class="btn ghost" id="ir-criar">Criar meu acesso</button>
-      <button type="button" class="link" id="esqueci">Esqueci minha senha</button>
+      <p class="s centro primeira-vez">
+        Primeira vez aqui? <button type="button" class="link em-linha" id="ir-criar">Criar meu acesso</button>
+      </p>
       ${botaoInstalar("link")}`,
   );
   const form = ligar(
