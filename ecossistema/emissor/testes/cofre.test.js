@@ -38,3 +38,10 @@ test("lê CNPJ e titular do nome do certificado e-CNPJ", () => {
   assert.equal(titularDoCertificado("SALAO DA MARIA LTDA:11222333000181"), "SALAO DA MARIA LTDA");
   assert.equal(cnpjDoCertificado("MARIA DA SILVA:12345678901"), null);
 });
+
+test("documento do certificado: e-CPF ou e-CNPJ", async () => {
+  const { documentoDoCertificado } = await import("../js/certificado.js");
+  assert.equal(documentoDoCertificado("LOCUS TECNOLOGIA LTDA:11222333000181"), CNPJ);
+  assert.equal(documentoDoCertificado("PAULO SERGIO:12345678909"), "12345678909");
+  assert.equal(documentoDoCertificado("SEM DOCUMENTO"), null);
+});

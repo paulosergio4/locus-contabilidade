@@ -48,7 +48,7 @@ export default [
     },
   },
   {
-    files: ["testes/**/*.js", "testes/**/*.mjs", "ferramentas/**/*.js", "*.js"],
+    files: ["testes/**/*.js", "testes/**/*.mjs", "ferramentas/**/*.js", "ferramentas/**/*.mjs", "*.js"],
     ignores: [
       "testes/visual/supabase-falso.js",
       "testes/visual/supabase-falso-ponto.js",

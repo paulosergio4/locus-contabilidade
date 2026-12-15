@@ -292,3 +292,44 @@ label.marcar {
   min-height: 40px;
   padding: 0;
 }
+
+/* -----------------------------------------------------------------------------
+   Autorizar a Lócus (procuração na Receita): passo a passo numerado na folha.
+   ----------------------------------------------------------------------------- */
+.roteiro {
+  margin: 8px 0 18px;
+  padding-left: 22px;
+  display: grid;
+  gap: 12px;
+}
+.roteiro li {
+  line-height: 1.45;
+}
+.roteiro .btn {
+  margin-top: 8px;
+}
+.copiar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--soft);
+}
+.copiar b {
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.3px;
+}
+.copiar small {
+  color: var(--dim);
+  flex-basis: 100%;
+  order: 3;
+}
+.copiar .link {
+  width: auto;
+  margin: 0 0 0 auto;
+  padding: 4px 0;
+}

@@ -1,6 +1,7 @@
 /**
  * Conta: empresa aberta, plano e nota grátis de teste, dados usados nas notas (o gestor edita),
- * certificado digital, troca de empresa, ajuda pelo WhatsApp, tema e sair.
+ * autorização para a Lócus emitir (procuração) ou certificado próprio, troca de empresa,
+ * ajuda pelo WhatsApp, tema e sair.
  */
 import { CONFIG } from "../../../compartilhado/js/config.js";
 import { dataBR, documentoBR } from "../../../compartilhado/js/formatos.js";
@@ -13,7 +14,7 @@ import {
   fecharFolha,
   temaSalvo,
 } from "../../../compartilhado/js/ui.js";
-import { campo, lerFormulario, linha, recarregarTela } from "../../../app/js/componentes.js";
+import { campo, lerFormulario, linha, pill, recarregarTela } from "../../../app/js/componentes.js";
 import { db, mensagemDeErro } from "../banco.js";
 import { limiteDoPlano, nomeDoPlano } from "../calculo.js";
 import {
@@ -26,9 +27,8 @@ import {
   trocarConta,
 } from "../estado.js";
 import { nomeDoRegime } from "../receita.js";
+import { SITUACOES_PROCURACAO, abrirAutorizacao } from "../procuracao.js";
 import { cnaeBR, sugerirServico } from "../servicos.js";
-
-/** @typedef {import("../../../tipos").NotaCertificado} NotaCertificado */
 
 const SITUACAO = {
   teste: "Teste grátis",
@@ -106,12 +106,15 @@ function abrirDados() {
   });
 }
 
-/** O certificado A1 é enviado com ajuda da Lócus: o arquivo e a senha vão direto para o emissor. */
+/**
+ * Para quem já tem certificado A1 e prefere usar o dele (ou para nota de produto, que exige
+ * o certificado da própria empresa). O arquivo e a senha vão direto para o emissor, com a Lócus.
+ */
 function abrirCertificado() {
-  abrirFolha(html`<h3 class="t">Certificado digital</h3>
+  abrirFolha(html`<h3 class="t">Certificado digital próprio</h3>
     <p class="s">
-      Para o app emitir as notas pela empresa, a Receita e a Sefaz pedem o certificado digital A1 da empresa (arquivo
-      .pfx). Vale para a nota de serviço e para a de produto, inclusive no MEI.
+      Não é preciso para a nota de serviço: a Lócus emite por você com a autorização na Receita. Use o certificado
+      próprio só se já tiver um e preferir, ou para emitir nota de produto (a Sefaz pede o da própria empresa).
     </p>
     <p class="s">
       Por segurança, o arquivo e a senha vão direto para o emissor de notas e nunca ficam no celular. Fale com a Lócus
@@ -120,14 +123,21 @@ function abrirCertificado() {
     <a class="btn" href="https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent("Quero enviar o certificado digital para o Lócus Nota.")}" rel="noopener">Enviar com a Lócus</a>`);
 }
 
+/** Texto da linha "Autorização da Lócus". */
+function textoDaAutorizacao() {
+  const a = estado.autorizacao;
+  if (a?.certificado) return "não precisa (certificado próprio)";
+  const situacao = a?.situacao ?? "nao_feita";
+  return pill(SITUACOES_PROCURACAO[situacao]);
+}
+
 /**
  * @param {import("../navegacao.js").Contexto} _ctx
  * @returns {Promise<import("../navegacao.js").Tela>}
  */
 export async function montar(_ctx) {
-  const { data } = await db().from("nota_certificados").select("*").eq("conta_id", contaId()).maybeSingle();
-  /** @type {NotaCertificado | null} */
-  const certificado = data;
+  const certificado = estado.autorizacao?.certificado ?? null;
+  const situacao = estado.autorizacao?.situacao ?? "nao_feita";
   const a = estado.assinatura;
   const e = estado.empresa;
   const contas = contasComNota();
@@ -149,8 +159,18 @@ export async function montar(_ctx) {
     ${linha("Plano", `${nomeDoPlano(a?.plano)} · até ${limiteDoPlano(a?.plano)} notas por mês`)}
     ${linha("Situação", a ? SITUACAO[a.situacao] : "")}
     ${a?.situacao === "teste" ? linha("Teste grátis", "a primeira nota") : ""}
-    ${linha("Certificado digital", certificado ? `${certificado.titular}, vale até ${dataBR(certificado.valido_ate)}` : "não enviado")}
-    ${ehGestor() ? html`<button type="button" class="btn ghost" id="certificado">${certificado ? "Trocar certificado" : "Enviar certificado"}</button>` : ""}
+
+    <h3 class="sec">Emissão das notas</h3>
+    ${linha("Autorização da Lócus", textoDaAutorizacao())}
+    ${certificado ? linha("Certificado próprio", `${certificado.titular}, vale até ${dataBR(certificado.valido_ate)}`) : ""}
+    ${
+      !certificado && situacao !== "confirmada"
+        ? html`<button type="button" class="btn ${situacao === "informada" ? "ghost" : ""}" id="autorizar">
+            ${situacao === "recusada" ? "Autorizar de novo" : situacao === "informada" ? "Ver o passo a passo" : "Autorizar a Lócus"}
+          </button>`
+        : ""
+    }
+    ${ehGestor() ? html`<button type="button" class="link" id="certificado">${certificado ? "Trocar o certificado próprio" : "Tenho certificado digital próprio"}</button>` : ""}
 
     <h3 class="sec">Aparelho</h3>
     ${
@@ -193,6 +213,18 @@ export async function montar(_ctx) {
       raiz.querySelector("#sair")?.addEventListener("click", () => db().auth.signOut(), { signal: sinal });
       raiz.querySelector("#editar-dados")?.addEventListener("click", abrirDados, { signal: sinal });
       raiz.querySelector("#certificado")?.addEventListener("click", abrirCertificado, { signal: sinal });
+      raiz.querySelector("#autorizar")?.addEventListener(
+        "click",
+        () =>
+          abrirAutorizacao({
+            contaId: contaId(),
+            gestor: ehGestor(),
+            aoInformar: (s) => {
+              if (estado.autorizacao) estado.autorizacao.situacao = s;
+            },
+          }),
+        { signal: sinal },
+      );
       raiz
         .querySelector('select[name="tema"]')
         ?.addEventListener(

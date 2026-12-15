@@ -1,6 +1,6 @@
 /**
  * Leitura dos dados do certificado A1 da ICP-Brasil (funções puras, testadas em
- * testes/certificado.test.js).
+ * testes/cofre.test.js).
  */
 
 /**
@@ -19,4 +19,13 @@ export function cnpjDoCertificado(assunto) {
 export function titularDoCertificado(assunto) {
   const cn = assunto.match(/CN=([^,]+)/)?.[1] ?? assunto;
   return cn.replace(/:\d{11,14}$/, "").trim();
+}
+
+/**
+ * CPF ou CNPJ do certificado (e-CPF tem 11 números; e-CNPJ, 14).
+ * @param {string} assunto
+ * @returns {string | null}
+ */
+export function documentoDoCertificado(assunto) {
+  return assunto.match(/:(\d{14}|\d{11})(?!\d)/)?.[1] ?? null;
 }

@@ -33,6 +33,11 @@ import pg from "pg";
  * @property {string} pfx_cifrado
  * @property {string} senha_cifrada
  *
+ * @typedef {object} CofreProcuradora
+ * @property {string} documento CPF ou CNPJ da procuradora
+ * @property {string} pfx_cifrado
+ * @property {string} senha_cifrada
+ *
  * @typedef {object} Autorizacao
  * @property {string} numero
  * @property {string} chave
@@ -56,6 +61,10 @@ import pg from "pg";
  * @property {(notaId: string, linkPdf: string | null) => Promise<void>} marcarCancelada
  * @property {(notaId: string, motivo: string) => Promise<void>} cancelamentoRecusado
  * @property {(contaId: string) => Promise<Cofre | null>} lerCofre
+ * @property {() => Promise<CofreProcuradora | null>} lerCofreProcuradora
+ * @property {(c: CofreProcuradora & { titular: string, validoAte: Date }) => Promise<void>} guardarCofreProcuradora
+ * @property {(contaId: string) => Promise<"nao_feita" | "informada" | "confirmada" | "recusada">} situacaoProcuracao
+ * @property {(contaId: string, situacao: "confirmada" | "recusada") => Promise<void>} marcarProcuracao
  * @property {(contaId: string, c: Cofre & { titular: string, validoAte: Date }) => Promise<void>} guardarCofre
  * @property {(contaId: string) => Promise<{ documento: string, razao_social: string } | null>} lerConta
  * @property {() => Promise<string[]>} contasComPendentes
@@ -302,6 +311,44 @@ export function abrirBanco(url) {
       } finally {
         cliente.release();
       }
+    },
+
+    async lerCofreProcuradora() {
+      const { rows } = await q(
+        "select documento, pfx_cifrado, senha_cifrada from ecossistema_privado.nota_procuradora_cofre where id",
+      );
+      return rows[0] ?? null;
+    },
+
+    async guardarCofreProcuradora(c) {
+      await q(
+        `insert into ecossistema_privado.nota_procuradora_cofre
+           (id, documento, titular, valido_ate, pfx_cifrado, senha_cifrada)
+         values (true, $1, $2, $3, $4, $5)
+         on conflict (id) do update set documento = excluded.documento, titular = excluded.titular,
+           valido_ate = excluded.valido_ate, pfx_cifrado = excluded.pfx_cifrado,
+           senha_cifrada = excluded.senha_cifrada, atualizado_em = now()`,
+        [c.documento, c.titular.slice(0, 200), c.validoAte, c.pfx_cifrado, c.senha_cifrada],
+      );
+    },
+
+    async situacaoProcuracao(contaId) {
+      const { rows } = await q("select situacao from ecossistema.nota_procuracoes where conta_id = $1", [
+        contaId,
+      ]);
+      return rows[0]?.situacao ?? "nao_feita";
+    },
+
+    async marcarProcuracao(contaId, situacao) {
+      await q(
+        `insert into ecossistema.nota_procuracoes (conta_id, situacao, confirmada_em)
+         values ($1, $2::ecossistema.nota_procuracao_situacao,
+           case when $2::text = 'confirmada' then now() end)
+         on conflict (conta_id) do update set situacao = excluded.situacao,
+           confirmada_em = coalesce(excluded.confirmada_em, ecossistema.nota_procuracoes.confirmada_em),
+           atualizado_em = now()`,
+        [contaId, situacao],
+      );
     },
 
     async lerConta(contaId) {

@@ -26,6 +26,11 @@ Formato: o que mudou, do mais novo para o mais antigo. Versões seguem `maior.me
   em dobro), cancelamento, PDF próprio (DANFSe, NT 008) e cofre do certificado A1 com AES-256-GCM.
   Migração `20261215032253_ecossistema_nota_emissor.sql` aplicada no Supabase em 15/12/2026.
 - App do Nota abre PDF e XML por link assinado; o WhatsApp leva o link da consulta pública do governo.
+- Lócus Nota emite por **procuração**: a Lócus Tecnologia tem um certificado A1 e emite pelas empresas que a
+  autorizaram na Receita (o MEI não precisa de certificado). App com "Autorizar a Lócus" (Conta, aviso no Início e
+  passo antes de emitir), emissor escolhe o certificado (próprio ou da procuradora) e trata o erro E0718. Migração
+  `20261216000000_ecossistema_nota_procuracao.sql` testada, ainda não aplicada. Demonstração das telas sem banco:
+  `npm run demo:nota`.
 - Ponto: página própria de senha nova (`web/ponto/nova-senha.html`) para o link de "Esqueci minha senha".
   Antes o formulário aparecia dentro do app e era coberto pela tela seguinte enquanto o app carregava.
   Mostra a conta, confere as duas senhas, avisa quando o link venceu e leva ao Ponto já logado.

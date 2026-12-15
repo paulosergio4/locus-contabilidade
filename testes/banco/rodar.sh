@@ -24,4 +24,5 @@ done
 psql -q -v ON_ERROR_STOP=1 -d "$BANCO" -o /dev/null -f testes/banco/ecossistema.sql
 psql -q -v ON_ERROR_STOP=1 -d "$BANCO" -o /dev/null -f testes/banco/ecossistema-nota.sql
 psql -q -v ON_ERROR_STOP=1 -d "$BANCO" -o /dev/null -f testes/banco/ecossistema-nota-emissor.sql
+psql -q -v ON_ERROR_STOP=1 -d "$BANCO" -o /dev/null -f testes/banco/ecossistema-nota-procuracao.sql
 echo "Ecossistema: todas as migrações e testes de acesso passaram."

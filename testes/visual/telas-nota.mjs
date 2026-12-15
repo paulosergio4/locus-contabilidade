@@ -118,6 +118,27 @@ for (const [papel, telas] of cenarios) {
       if (!/Baixar PDF/.test(await pagina.locator("#sheet").innerText()))
         erros.push("emitida: botão de PDF não apareceu");
       await pagina.screenshot({ path: `${saida}/nota-emitida.png` });
+      // Empresa que ainda não autorizou a Lócus: aviso no Início, bloqueio gentil no Emitir e passo a passo.
+      await pagina.goto(`http://localhost:8767/nota/?papel=mei&procuracao=nao_feita#/inicio`);
+      await pagina.waitForTimeout(600);
+      if (!/Falta um passo para emitir/.test(await pagina.locator("#view").innerText()))
+        erros.push("procuração: aviso do Início não apareceu");
+      await foto(pagina, "autorizar-inicio");
+      await pagina.goto(`http://localhost:8767/nota/?papel=mei&procuracao=nao_feita#/emitir`);
+      await pagina.waitForTimeout(600);
+      if (!/Antes da primeira nota/.test(await pagina.locator("#view").innerText()))
+        erros.push("procuração: Emitir não pediu a autorização");
+      await pagina.click("#autorizar");
+      await pagina.waitForTimeout(400);
+      if (!/11\.444\.777\/0001-61/.test(await pagina.locator("#sheet").innerText()))
+        erros.push("procuração: CNPJ da Lócus não apareceu no passo a passo");
+      await pagina.screenshot({ path: `${saida}/autorizar-passos.png`, fullPage: true });
+      await pagina.click("#ja-autorizei");
+      await pagina.waitForTimeout(600);
+      await foto(pagina, "autorizar-depois");
+      await pagina.goto(`http://localhost:8767/nota/?papel=mei&procuracao=informada#/conta`);
+      await pagina.waitForTimeout(600);
+      await foto(pagina, "autorizar-conta");
     }
     await pagina.close();
   }

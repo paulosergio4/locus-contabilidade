@@ -15,6 +15,14 @@
 /** @type {Regra[]} */
 const REGRAS = [
   {
+    // E0718: a Lócus emitiu como procuradora, mas a Receita não achou a autorização da empresa.
+    busca: /\bE0718\b|procura[cç][aã]o|autorizar a L[oó]cus/i,
+    titulo: "Falta a autorização da Lócus na Receita",
+    oQueFazer:
+      "Abra Conta → Autorizar a Lócus e siga o passo a passo (uns 5 minutos). Depois é só emitir de novo.",
+    rota: "conta",
+  },
+  {
     busca: /certificad\w*.*(venc|expir|validade)|(venc|expir)\w*.*certificad/i,
     titulo: "O certificado digital da empresa venceu",
     oQueFazer: "Renove o certificado A1 com a certificadora e envie o arquivo novo em Conta.",

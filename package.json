@@ -18,7 +18,8 @@
     "vendor": "node ferramentas/copiar-vendor.js",
     "visual:ponto": "node testes/visual/telas-ponto.mjs",
     "visual:nota": "node testes/visual/telas-nota.mjs",
-    "emissor:instalar": "npm ci --prefix ecossistema/emissor"
+    "emissor:instalar": "npm ci --prefix ecossistema/emissor",
+    "demo:nota": "node ferramentas/demo-nota.mjs demo-nota"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

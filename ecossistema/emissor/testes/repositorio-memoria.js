@@ -37,7 +37,7 @@ export function repositorioEmMemoria({ empresa, notas, comCertificado = true }) 
   /** @param {any} n */
   const comEmpresa = (n) => ({ nota: { ...n }, empresa });
 
-  /** @type {import("../js/banco.js").Repositorio & { tabela: typeof tabela, pendentes: typeof pendentes }} */
+  /** @type {import("../js/banco.js").Repositorio & { tabela: typeof tabela, pendentes: typeof pendentes, procuracao: "nao_feita" | "informada" | "confirmada" | "recusada" }} */
   const repo = {
     tabela,
     pendentes,
@@ -113,6 +113,17 @@ export function repositorioEmMemoria({ empresa, notas, comCertificado = true }) 
     },
     async lerCofre() {
       return comCertificado ? { cnpj: empresa.documento, pfx_cifrado: "", senha_cifrada: "" } : null;
+    },
+    procuracao: /** @type {"nao_feita" | "informada" | "confirmada" | "recusada"} */ ("nao_feita"),
+    async lerCofreProcuradora() {
+      return null;
+    },
+    async guardarCofreProcuradora() {},
+    async situacaoProcuracao() {
+      return repo.procuracao;
+    },
+    async marcarProcuracao(_contaId, situacao) {
+      repo.procuracao = situacao;
     },
     async guardarCofre() {},
     async lerConta() {

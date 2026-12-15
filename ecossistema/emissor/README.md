@@ -4,6 +4,21 @@ Programa que roda num servidor (Node.js) e manda as notas de serviço do Lócus 
 **Sistema Nacional da NFS-e** (Sefin Nacional), pela API oficial e grátis, sem fornecedor no meio.
 Usa a biblioteca [open-nfse](https://fm-s.github.io/open-nfse/) (MIT).
 
+## Quem assina: procuração (padrão) ou certificado próprio
+
+O MEI quase nunca tem certificado digital, e a API nacional exige um. Por isso a **Lócus Tecnologia
+tem um certificado A1** e emite **como procuradora**: cada empresa autoriza a Lócus uma vez no Portal
+de Serviços da Receita (Controle de acesso → Minhas autorizações → Nova autorização, serviços da NFS-e),
+e o app guia o passo a passo (`web/nota/js/procuracao.js`). Base: FAQ oficial da NFS-e, Assuntos 17.7,
+28.2 e 28.6. A Lócus precisa **aceitar** cada autorização no mesmo portal (até 30 dias).
+
+- Empresa com certificado próprio no cofre → usa o dela.
+- Senão, empresa que autorizou (`informada` ou `confirmada`) → usa o certificado da procuradora.
+- Senão → a nota é recusada com o passo a passo ("Falta autorizar a Lócus").
+- Nota aceita por procuração → a procuração vira `confirmada`. Erro E0718 → `recusada` e o app pede de novo.
+- O cancelamento sai em nome da procuradora (a conferir na produção restrita: há relatos de erro 500).
+- Antes de a Lócus Tecnologia ter CNPJ, dá para testar com um **e-CPF** como procurador.
+
 ## O que ele faz, a cada ciclo (30 s)
 
 1. **Reenvia pendências**: notas e cancelamentos que falharam por rede ou instabilidade do governo.
@@ -47,16 +62,17 @@ de um servidor sempre ligado.
 
 ## Passo a passo para colocar no ar
 
-1. **Aplicar a migração** `ecossistema/supabase/migrations/20261215032253_ecossistema_nota_emissor.sql`
-   (aplicada em 15/12/2026; nada a fazer).
+1. **Migrações**: a do emissor (`20261215032253_ecossistema_nota_emissor.sql`) já está aplicada; a da
+   procuração (`..._ecossistema_nota_procuracao.sql`) espera o ok do Paulo.
 2. **Dar senha ao usuário do emissor**, no SQL Editor do Supabase (escolha uma senha forte e guarde
    no gerenciador de senhas; não cole a senha em nenhum arquivo do repositório):
    `alter role locus_emissor login password '...';`
 3. **Gerar a chave do cofre**: `npm run gerar-chave` e guardar no gerenciador de senhas.
 4. **Preencher as variáveis** (modelo em `.env.exemplo`). A conexão do banco é a do botão
    **Connect → Session pooler**, trocando o usuário por `locus_emissor.cksyhdpqxxrxyjwsprgj`.
-5. **Guardar o certificado de cada empresa**:
-   `npm run guardar-certificado -- --conta <id da conta> --pfx <arquivo.pfx>` (a senha é pedida sem aparecer).
+5. **Guardar o certificado da Lócus (procuradora)**:
+   `npm run guardar-certificado -- --procuradora --pfx <arquivo.pfx>` (a senha é pedida sem aparecer).
+   Empresa que preferir o próprio certificado: `npm run guardar-certificado -- --conta <id> --pfx <arquivo.pfx>`.
 6. **Rodar**: `npm run rodar` (ou `npm run uma-vez` para um ciclo só).
 7. **Produção**: só trocar `NFSE_AMBIENTE=producao` depois dos testes na produção restrita.
 

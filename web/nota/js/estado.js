@@ -3,6 +3,7 @@
  * quais delas usam o Nota, a empresa aberta, a assinatura e os dados fiscais dela.
  */
 import { db } from "./banco.js";
+import { carregarAutorizacao } from "./procuracao.js";
 
 /**
  * @typedef {import("../../tipos").PontoPerfil} Perfil
@@ -26,6 +27,9 @@ export const estado = {
   assinatura: null,
   /** @type {NotaEmpresa | null} */
   empresa: null,
+  /** Certificado próprio ou procuração para a Lócus emitir (procuracao.js). */
+  /** @type {import("./procuracao.js").Autorizacao | null} */
+  autorizacao: null,
 };
 
 const CHAVE_CONTA = "locus-nota-conta";
@@ -78,12 +82,17 @@ export function contasComNota() {
 export async function carregarEmpresa() {
   estado.assinatura = null;
   estado.empresa = null;
+  estado.autorizacao = null;
   if (!estado.conta) return;
   const id = estado.conta.conta_id;
   estado.assinatura = estado.assinaturas.find((a) => a.conta_id === id) ?? null;
-  const { data, error } = await db().from("nota_empresas").select("*").eq("conta_id", id).maybeSingle();
-  if (error) throw error;
-  estado.empresa = data;
+  const [empresa, autorizacao] = await Promise.all([
+    db().from("nota_empresas").select("*").eq("conta_id", id).maybeSingle(),
+    carregarAutorizacao(id),
+  ]);
+  if (empresa.error) throw empresa.error;
+  estado.empresa = empresa.data;
+  estado.autorizacao = autorizacao;
 }
 
 /**

@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildDpsId } from "open-nfse";
 import { NfseClientFake } from "open-nfse/testing";
-import { SemCertificado } from "../js/clientes.js";
+import { SemAutorizacao } from "../js/clientes.js";
 import {
   ciclo,
   motivoDoErro,
@@ -37,7 +37,7 @@ const silencio = { info() {}, erro() {} };
 /**
  * Monta as dependências do ciclo.
  * @param {ReturnType<typeof repositorioEmMemoria>} repo
- * @param {{ cliente?: any, semCertificado?: boolean, storageQuebrado?: boolean }} [opcoes]
+ * @param {{ cliente?: any, semAutorizacao?: boolean, storageQuebrado?: boolean, procuradora?: string | null }} [opcoes]
  */
 function preparar(repo, opcoes = {}) {
   const cliente = opcoes.cliente ?? new NfseClientFake({ layout: "nt009" });
@@ -46,8 +46,8 @@ function preparar(repo, opcoes = {}) {
   const deps = {
     repo,
     obterCliente: async () => {
-      if (opcoes.semCertificado) throw new SemCertificado();
-      return cliente;
+      if (opcoes.semAutorizacao) throw new SemAutorizacao();
+      return { cliente, procuradora: opcoes.procuradora ?? null };
     },
     /** @type {import("../js/arquivos.js").GuardarArquivo} */
     guardarArquivo: async (caminho, conteudo) => {
@@ -85,12 +85,50 @@ test("falta a cidade da empresa: recusa antes de enviar e não gasta número de 
   assert.equal(await repo.proximoDps(EMPRESA.documento, SERIE), 1, "o primeiro número continua livre");
 });
 
-test("empresa sem certificado: recusa com explicação", async () => {
+test("empresa sem certificado e sem procuração: recusa com o passo a passo", async () => {
   const repo = repositorioEmMemoria({ empresa: EMPRESA, notas: [{ id: "n1" }] });
-  const { deps } = preparar(repo, { semCertificado: true });
+  const { deps } = preparar(repo, { semAutorizacao: true });
   await ciclo(deps);
   assert.equal(repo.tabela.get("n1").situacao, "recusada");
-  assert.match(repo.tabela.get("n1").motivo_recusa, /certificado digital/);
+  assert.match(repo.tabela.get("n1").motivo_recusa, /autorizar a Lócus/);
+});
+
+test("por procuração: nota autorizada confirma a procuração", async () => {
+  const repo = repositorioEmMemoria({ empresa: EMPRESA, notas: [{ id: "n1" }] });
+  repo.procuracao = "informada";
+  const { deps } = preparar(repo, { procuradora: "12345678909" });
+  await ciclo(deps);
+  assert.equal(repo.tabela.get("n1").situacao, "autorizada");
+  assert.equal(repo.procuracao, "confirmada");
+});
+
+test("por procuração: E0718 recusa a nota e volta a pedir a autorização", async () => {
+  const repo = repositorioEmMemoria({ empresa: EMPRESA, notas: [{ id: "n1" }] });
+  repo.procuracao = "informada";
+  const { deps, cliente } = preparar(repo, { procuradora: "12345678909" });
+  cliente.failNextEmit({ kind: "rejection", codigo: "E0718", descricao: "Procurador sem procuração" });
+  await ciclo(deps);
+  assert.equal(repo.tabela.get("n1").situacao, "recusada");
+  assert.match(repo.tabela.get("n1").motivo_recusa, /^E0718/);
+  assert.equal(repo.procuracao, "recusada");
+});
+
+test("por procuração: o cancelamento sai em nome da procuradora", async () => {
+  const repo = repositorioEmMemoria({ empresa: EMPRESA, notas: [{ id: "n1" }] });
+  repo.procuracao = "confirmada";
+  const { deps, cliente } = preparar(repo, { procuradora: "12345678909" });
+  await ciclo(deps);
+  /** @type {any[]} */
+  const autores = [];
+  const cancelarDeVerdade = cliente.cancelar.bind(cliente);
+  cliente.cancelar = async (/** @type {any} */ p) => (autores.push(p.autor), cancelarDeVerdade(p));
+  Object.assign(repo.tabela.get("n1"), {
+    situacao: "cancelando",
+    motivo_cancelamento: "Cliente desistiu do serviço",
+  });
+  await ciclo(deps);
+  assert.deepEqual(autores, [{ CPF: "12345678909" }]);
+  assert.equal(repo.tabela.get("n1").situacao, "cancelada");
 });
 
 test("governo recusa: grava o código e a descrição para o app explicar", async () => {
@@ -249,4 +287,16 @@ test("CNPJ com dígito errado: a validação recusa antes e não gasta número d
   assert.match(repo.tabela.get("n1").motivo_recusa, /CNPJ/);
   assert.equal(repo.tabela.get("n1").provedor_ref, null, "nenhum número de DPS foi gravado");
   assert.equal(await repo.proximoDps("22333444000155", SERIE), 1);
+});
+
+test("certificado da Lócus fora do cofre: problema nosso, a nota espera na fila", async () => {
+  const { SemProcuradora } = await import("../js/clientes.js");
+  const repo = repositorioEmMemoria({ empresa: EMPRESA, notas: [{ id: "n1" }] });
+  const { deps } = preparar(repo);
+  deps.obterCliente = async () => {
+    throw new SemProcuradora();
+  };
+  await ciclo(deps);
+  assert.equal(repo.tabela.get("n1").situacao, "na_fila");
+  assert.equal(repo.tabela.get("n1").provedor_ref, null);
 });

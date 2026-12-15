@@ -28,7 +28,8 @@ import {
   pedidoDeNovo,
   totalDosItens,
 } from "../calculo.js";
-import { contaId, estado, planoEmpresa } from "../estado.js";
+import { contaId, ehGestor, estado, planoEmpresa } from "../estado.js";
+import { abrirAutorizacao, podeEmitir } from "../procuracao.js";
 import { buscarCnpj } from "../receita.js";
 import { sugerirServico } from "../servicos.js";
 
@@ -506,11 +507,48 @@ async function emitir() {
 }
 
 /**
+ * Antes da primeira nota: a empresa precisa autorizar a Lócus na Receita (ou ter certificado próprio).
+ * @param {string} conta
+ * @returns {import("../navegacao.js").Tela}
+ */
+function telaAutorizar(conta) {
+  const recusada = estado.autorizacao?.situacao === "recusada";
+  return {
+    conteudo: html`<h2 class="pergunta">${recusada ? "Falta a autorização na Receita" : "Antes da primeira nota"}</h2>
+      <p class="s">
+        ${
+          recusada
+            ? "A Receita não encontrou a autorização para a Lócus emitir pela sua empresa. Confira o passo a passo e autorize de novo."
+            : "Para a Lócus emitir as notas pela sua empresa, a Receita pede uma autorização. É de graça, feita uma vez só, e leva uns 5 minutos."
+        }
+      </p>
+      <button type="button" class="btn" id="autorizar">Autorizar a Lócus</button>
+      <button type="button" class="link" data-ir="conta">Tenho certificado digital próprio</button>`,
+    aoMontar(raiz, sinal) {
+      raiz.querySelector("#autorizar")?.addEventListener(
+        "click",
+        () =>
+          abrirAutorizacao({
+            contaId: conta,
+            gestor: ehGestor(),
+            aoInformar: (s) => {
+              if (estado.autorizacao) estado.autorizacao.situacao = s;
+            },
+          }),
+        { signal: sinal },
+      );
+    },
+  };
+}
+
+/**
  * @param {import("../navegacao.js").Contexto} ctx
  * @returns {Promise<import("../navegacao.js").Tela>}
  */
 export async function montar(ctx) {
   const conta = contaId();
+  // Sem certificado próprio e sem autorizar a Lócus, a nota seria recusada: mostra o passo antes.
+  if (!podeEmitir(estado.autorizacao)) return telaAutorizar(conta);
   const [clientes, itens, mes, nota, total] = await Promise.all([
     db().from("nota_clientes").select("*").eq("conta_id", conta).order("nome", { ascending: true }),
     db().from("nota_itens").select("*").eq("conta_id", conta).order("descricao", { ascending: true }),

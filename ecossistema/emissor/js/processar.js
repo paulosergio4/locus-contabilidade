@@ -23,7 +23,7 @@ import {
   ValidationError,
 } from "open-nfse";
 import { DadoFaltando, montarEmissao, SERIE } from "./montar-nota.js";
-import { SemCertificado } from "./clientes.js";
+import { SemAutorizacao } from "./clientes.js";
 
 /**
  * @typedef {import("./clientes.js").ClienteNfse} ClienteNfse
@@ -32,7 +32,8 @@ import { SemCertificado } from "./clientes.js";
  *
  * @typedef {object} Deps
  * @property {import("./banco.js").Repositorio} repo
- * @property {(contaId: string) => Promise<ClienteNfse>} obterCliente
+ * @property {(contaId: string) => Promise<import("./clientes.js").Emissora>} obterCliente
+ *   cliente da API da empresa e, se for por procuração, o documento da procuradora
  * @property {import("./arquivos.js").GuardarArquivo} guardarArquivo
  * @property {{ info: (m: string, d?: object) => void, erro: (m: string, d?: object) => void }} log
  */
@@ -55,9 +56,27 @@ export function motivoDoErro(erro) {
       .map((m) => `${m.codigo}: ${m.descricao}${m.complemento ? ` (${m.complemento})` : ""}`)
       .join(" | ");
   }
-  if (erro instanceof DadoFaltando || erro instanceof SemCertificado) return erro.message;
+  if (erro instanceof DadoFaltando || erro instanceof SemAutorizacao) return erro.message;
   if (erro instanceof ValidationError) return `Dados da nota inválidos: ${erro.message}`;
   return null;
+}
+
+/**
+ * O governo recusou porque a procuradora não tem procuração da empresa (E0718)?
+ * @param {unknown} erro
+ */
+export function semProcuracao(erro) {
+  return erro instanceof ReceitaRejectionError && erro.mensagens.some((m) => m.codigo === "E0718");
+}
+
+/**
+ * Autor do evento de cancelamento: quem assina. Na procuração é a procuradora (CPF ou CNPJ).
+ * A conferir na produção restrita: há relatos de erro 500 ao cancelar por procuração.
+ * @param {string} documento
+ * @returns {{ CNPJ: string } | { CPF: string }}
+ */
+export function autorDoEvento(documento) {
+  return documento.length === 11 ? { CPF: documento } : { CNPJ: documento };
 }
 
 /**
@@ -135,12 +154,14 @@ export async function emitirUma(deps) {
   // 1. Montar, abrir o certificado e validar ANTES de reservar o número: nota com erro não gasta número.
   let params;
   let cliente;
+  /** @type {string | null} */
+  let procuradora;
   try {
     params = montarEmissao(empresa, nota, {
       aliquotaIss: empresa.aliquota_iss ?? undefined,
       percentualSimples: empresa.percentual_simples ?? undefined,
     });
-    cliente = await deps.obterCliente(nota.conta_id);
+    ({ cliente, procuradora } = await deps.obterCliente(nota.conta_id));
     // Validação completa sem enviar (XSD, CPF/CNPJ, regras do Anexo I), com um número de mentira.
     await cliente.emitir(/** @type {any} */ ({ ...params, nDPS: "1", dryRun: true }));
   } catch (erro) {
@@ -189,6 +210,8 @@ export async function emitirUma(deps) {
       const motivo = motivoDoErro(erro);
       if (motivo) {
         await repo.recusar(nota.id, motivo);
+        // Sem procuração válida na Receita: o app volta a pedir a autorização.
+        if (procuradora && semProcuracao(erro)) await repo.marcarProcuracao(nota.conta_id, "recusada");
         deps.log.info("nota recusada", { nota: nota.id, motivo });
       } else {
         // Erro inesperado: a nota fica marcada e o reconciliar decide depois.
@@ -201,6 +224,8 @@ export async function emitirUma(deps) {
   if (autorizada) {
     try {
       await concluirAutorizada(deps, cliente, nota, autorizada);
+      // O governo aceitou a nota da procuradora: a procuração está valendo.
+      if (procuradora) await repo.marcarProcuracao(nota.conta_id, "confirmada");
     } catch (erro) {
       deps.log.erro("autorizada, mas não consegui gravar; o reconciliar termina", {
         nota: nota.id,
@@ -229,7 +254,7 @@ export async function reconciliar(deps) {
       const pendentes = await repo.listarPendentes(nota.conta_id);
       if (pendentes.some((p) => p.conteudo?.idDps === idDps)) continue;
 
-      const cliente = await deps.obterCliente(nota.conta_id);
+      const { cliente } = await deps.obterCliente(nota.conta_id);
       if (await cliente.existsDpsStatus(idDps)) {
         const status = await cliente.fetchDpsStatus(idDps);
         await concluirAutorizada(deps, cliente, nota, { chave: status.chaveAcesso });
@@ -252,7 +277,7 @@ export async function reenviarPendentes(deps) {
   for (const contaId of await repo.contasComPendentes()) {
     try {
       const antes = new Map((await repo.listarPendentes(contaId)).map((p) => [p.id, p.conteudo]));
-      const cliente = await deps.obterCliente(contaId);
+      const { cliente } = await deps.obterCliente(contaId);
       for (const item of await cliente.replayPendingEvents()) {
         const entrada = antes.get(item.id);
         if (item.status === "success_emission") {
@@ -329,10 +354,10 @@ export async function cancelarPedidos(deps) {
       const pendentes = await repo.listarPendentes(nota.conta_id);
       if (pendentes.some((p) => p.conteudo?.chaveNfse === nota.chave)) continue;
 
-      const cliente = await deps.obterCliente(nota.conta_id);
+      const { cliente, procuradora } = await deps.obterCliente(nota.conta_id);
       const r = await cliente.cancelar({
         chaveAcesso: nota.chave,
-        autor: { CNPJ: empresa.documento },
+        autor: autorDoEvento(procuradora ?? empresa.documento),
         cMotivo: JustificativaCancelamento.Outros,
         xMotivo: String(nota.motivo_cancelamento ?? "Cancelada a pedido do emitente").slice(0, 255),
       });
@@ -353,7 +378,7 @@ export async function cancelarPedidos(deps) {
 export async function refazerArquivos(deps) {
   for (const nota of await deps.repo.autorizadasSemArquivo()) {
     try {
-      const cliente = await deps.obterCliente(nota.conta_id);
+      const { cliente } = await deps.obterCliente(nota.conta_id);
       const consulta = await cliente.fetchByChave(/** @type {string} */ (nota.chave));
       const arquivos = await guardarArquivos(deps, cliente, nota, consulta.xmlNfse, consulta.nfse);
       await deps.repo.guardarLinks(nota.id, arquivos.pdf, arquivos.xml);

@@ -57,46 +57,87 @@ export function numeracaoNoBanco(repo) {
  */
 
 /**
- * Cria a função que devolve o cliente de cada empresa, abrindo o certificado do cofre.
+ * O cliente da API de uma empresa e quem assina por ela.
+ * @typedef {object} Emissora
+ * @property {ClienteNfse} cliente
+ * @property {string | null} procuradora CPF/CNPJ da procuradora quando a nota sai por procuração;
+ *   null quando a empresa usa o próprio certificado
+ */
+
+/**
+ * Cria a função que devolve o cliente de cada empresa. Ordem:
+ *   1. a empresa tem certificado próprio no cofre → usa o dela;
+ *   2. senão, se ela autorizou a Lócus (procuração informada ou confirmada) → usa o
+ *      certificado da procuradora (Lócus Tecnologia);
+ *   3. senão → SemAutorizacao (a nota é recusada com o passo a passo).
  * @param {{ repo: import("./banco.js").Repositorio, chaveCofre: Buffer,
  *   ambiente: import("open-nfse").Ambiente, layout: "nt004" | "nt009" }} opcoes
- * @returns {{ obter: (contaId: string) => Promise<ClienteNfse>, fecharTodos: () => Promise<void> }}
+ * @returns {{ obter: (contaId: string) => Promise<Emissora>, fecharTodos: () => Promise<void> }}
  */
 export function criarClientes({ repo, chaveCofre, ambiente, layout }) {
-  /** @type {Map<string, ClienteNfse>} */
-  const abertos = new Map();
+  /** @type {Map<string, Emissora>} */
+  const abertas = new Map();
+
+  /**
+   * @param {string} contaId
+   * @param {{ documento: string, pfx_cifrado: string, senha_cifrada: string }} cofre
+   */
+  const abrir = (contaId, cofre) =>
+    new NfseClient({
+      layout,
+      ambiente,
+      certificado: {
+        pfx: decifrar(chaveCofre, cofre.pfx_cifrado, cofre.documento),
+        password: decifrar(chaveCofre, cofre.senha_cifrada, cofre.documento).toString("utf8"),
+      },
+      dpsCounter: numeracaoNoBanco(repo),
+      retryStore: pendenciasNoBanco(repo, contaId),
+      timeoutMs: 60_000,
+    });
 
   return {
     async obter(contaId) {
-      const pronto = abertos.get(contaId);
-      if (pronto) return pronto;
-      const cofre = await repo.lerCofre(contaId);
-      if (!cofre) throw new SemCertificado();
-      const cliente = new NfseClient({
-        layout,
-        ambiente,
-        certificado: {
-          pfx: decifrar(chaveCofre, cofre.pfx_cifrado, cofre.cnpj),
-          password: decifrar(chaveCofre, cofre.senha_cifrada, cofre.cnpj).toString("utf8"),
-        },
-        dpsCounter: numeracaoNoBanco(repo),
-        retryStore: pendenciasNoBanco(repo, contaId),
-        timeoutMs: 60_000,
-      });
-      abertos.set(contaId, cliente);
-      return cliente;
+      const pronta = abertas.get(contaId);
+      if (pronta) return pronta;
+
+      /** @type {Emissora} */
+      let emissora;
+      const proprio = await repo.lerCofre(contaId);
+      if (proprio) {
+        emissora = { cliente: abrir(contaId, { ...proprio, documento: proprio.cnpj }), procuradora: null };
+      } else {
+        const situacao = await repo.situacaoProcuracao(contaId);
+        if (situacao !== "informada" && situacao !== "confirmada") throw new SemAutorizacao();
+        const procuradora = await repo.lerCofreProcuradora();
+        if (!procuradora) throw new SemProcuradora();
+        emissora = { cliente: abrir(contaId, procuradora), procuradora: procuradora.documento };
+      }
+      abertas.set(contaId, emissora);
+      return emissora;
     },
     async fecharTodos() {
-      await Promise.all([...abertos.values()].map((c) => c.close()));
-      abertos.clear();
+      await Promise.all([...abertas.values()].map((e) => e.cliente.close()));
+      abertas.clear();
     },
   };
 }
 
-/** A empresa ainda não mandou o certificado A1. */
-export class SemCertificado extends Error {
+/** A empresa não tem certificado próprio e ainda não autorizou a Lócus (procuração). */
+export class SemAutorizacao extends Error {
   constructor() {
-    super("A empresa ainda não enviou o certificado digital A1. Envie em Conta, com a ajuda da Lócus.");
-    this.name = "SemCertificado";
+    super(
+      "Falta autorizar a Lócus a emitir suas notas. Abra Conta → Autorizar a Lócus e siga o passo a passo.",
+    );
+    this.name = "SemAutorizacao";
+  }
+}
+
+/** Problema da Lócus, não do cliente: o certificado da procuradora não foi guardado no servidor. */
+export class SemProcuradora extends Error {
+  constructor() {
+    super(
+      "O certificado da Lócus (procuradora) não está no cofre. Rode: npm run guardar-certificado -- --procuradora",
+    );
+    this.name = "SemProcuradora";
   }
 }

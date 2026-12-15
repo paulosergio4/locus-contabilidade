@@ -1,7 +1,8 @@
 /**
  * Início: o botão grande de emitir, quanto a empresa faturou no mês, quantas notas do
  * plano já foram usadas, o limite do MEI no ano, a próxima guia e as últimas notas
- * com "emitir de novo" em um toque.
+ * com "emitir de novo" em um toque. Se a empresa ainda não autorizou a Lócus a emitir
+ * (procuração), um aviso no topo abre o passo a passo.
  */
 import { CONFIG } from "../../../compartilhado/js/config.js";
 import { dataBR, reais } from "../../../compartilhado/js/formatos.js";
@@ -17,7 +18,8 @@ import {
   resumo,
   usoDoLimiteMei,
 } from "../calculo.js";
-import { contaId, estado, nomeDaEmpresa } from "../estado.js";
+import { contaId, ehGestor, estado, nomeDaEmpresa } from "../estado.js";
+import { abrirAutorizacao, podeEmitir } from "../procuracao.js";
 
 /**
  * @typedef {import("../../../tipos").NotaEmitida} NotaEmitida
@@ -89,6 +91,14 @@ export async function montar(_ctx) {
         ? html`<div class="aviso ruim"><b>Assinatura parada</b>Para voltar a emitir, fale com a Lócus pelo WhatsApp.</div>`
         : ""
     }
+    ${
+      podeEmitir(estado.autorizacao)
+        ? ""
+        : html`<button type="button" class="aviso ${estado.autorizacao?.situacao === "recusada" ? "ruim" : ""} opcao" id="autorizar">
+            <b>${estado.autorizacao?.situacao === "recusada" ? "A Receita não achou a sua autorização" : "Falta um passo para emitir"}</b>
+            <span>Autorize a Lócus a emitir as suas notas, na Receita. É de graça e leva uns 5 minutos.</span>
+          </button>`
+    }
     <button type="button" class="btn emitir" data-ir="emitir">
       Emitir nota<small>${notasAno.length ? "Leva menos de 1 minuto" : "A primeira é guiada, passo a passo"}</small>
     </button>
@@ -137,5 +147,21 @@ export async function montar(_ctx) {
     }
     <a class="link" href="https://wa.me/${CONFIG.whatsapp}" rel="noopener">Ficou com dúvida? Fale com a Lócus</a>`;
 
-  return { conteudo };
+  return {
+    conteudo,
+    aoMontar(raiz, sinal) {
+      raiz.querySelector("#autorizar")?.addEventListener(
+        "click",
+        () =>
+          abrirAutorizacao({
+            contaId: conta,
+            gestor: ehGestor(),
+            aoInformar: (s) => {
+              if (estado.autorizacao) estado.autorizacao.situacao = s;
+            },
+          }),
+        { signal: sinal },
+      );
+    },
+  };
 }

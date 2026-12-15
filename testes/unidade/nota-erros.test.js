@@ -24,3 +24,10 @@ test("leva para a tela onde se corrige", () => {
   assert.equal(explicarRecusa("Inscrição municipal inválida").rota, "conta");
   assert.equal(explicarRecusa("CNPJ do destinatário inválido").rota, "clientes");
 });
+
+test("E0718 (sem procuração) leva ao passo a passo de autorizar a Lócus", () => {
+  const e = explicarRecusa("E0718: Procurador sem procuração eletrônica para o prestador");
+  assert.equal(e.titulo, "Falta a autorização da Lócus na Receita");
+  assert.equal(e.rota, "conta");
+  assert.equal(explicarRecusa("Falta autorizar a Lócus a emitir suas notas.").rota, "conta");
+});
