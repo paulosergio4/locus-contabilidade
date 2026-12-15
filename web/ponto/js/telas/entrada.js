@@ -1,15 +1,31 @@
 /**
  * Telas de entrada do Lócus Ponto, feitas para quem nunca usou o app:
- * - Entrar ou criar acesso (e-mail e senha);
+ * - Entrar ou criar acesso (e-mail e senha), ou entrar com a digital (ver ../digital.js);
  * - Boas-vindas para quem ainda não tem empresa: "Sou o dono" (cadastra a empresa
  *   pelo CNPJ) ou "Recebi um código" (o gerente mandou pelo WhatsApp).
  */
 import { CONFIG } from "../../../compartilhado/js/config.js";
 import { cnpjValido, cpfValido, soDigitos } from "../../../compartilhado/js/formatos.js";
 import { html, pintar } from "../../../compartilhado/js/html.js";
-import { avisar, comCarregando } from "../../../compartilhado/js/ui.js";
+import { abrirFolha, avisar, comCarregando, fecharFolha } from "../../../compartilhado/js/ui.js";
 import { campo, lerFormulario } from "../../../app/js/componentes.js";
 import { db, entrarComCpf, mensagemDeErro } from "../banco.js";
+import {
+  deveOferecer,
+  digitalDisponivel,
+  digitalLigadaAqui,
+  entrarComDigital,
+  esquecerDigitalAqui,
+  ligarDigital,
+  maiuscula,
+  mensagemDaDigital,
+  nomeDaDigital,
+  prepararEntradaComDigital,
+  prepararLigarDigital,
+  recusarDigital,
+  situacaoDaDigital,
+} from "../digital.js";
+import { botaoInstalar } from "../instalar.js";
 
 const caixa = () => /** @type {HTMLElement} */ (document.getElementById("login-conteudo"));
 const secao = () => /** @type {HTMLElement} */ (document.getElementById("login"));
@@ -27,6 +43,15 @@ function erro(form, texto) {
  */
 function ligar(id, conferir, tarefa) {
   const form = /** @type {HTMLFormElement} */ (document.getElementById(id));
+  // Enter em qualquer campo envia o formulário (garante no computador, mesmo com a lista de
+  // sugestões do navegador aberta ou em navegadores que não enviam sozinhos).
+  form.addEventListener("keydown", (e) => {
+    const alvo = /** @type {HTMLElement} */ (e.target);
+    if (e.key !== "Enter" || e.isComposing || alvo.tagName !== "INPUT") return;
+    e.preventDefault();
+    const botao = /** @type {HTMLButtonElement | null} */ (form.querySelector('button[type="submit"]'));
+    if (!botao?.disabled) form.requestSubmit(); // já enviando: não envia de novo
+  });
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const dados = lerFormulario(form);
@@ -52,16 +77,22 @@ export function mostrarEntrada(aoEntrar) {
     caixa(),
     html`<h3 id="login-titulo">Lócus Ponto</h3>
       <p>O ponto da sua empresa no celular, simples e dentro da lei.</p>
+      <div id="entrar-digital" hidden>
+        <button type="button" class="btn" id="usar-digital">Entrar com ${nomeDaDigital()}</button>
+        <p class="erro-form" role="alert"></p>
+        <p class="s centro ou">ou entre com a senha</p>
+      </div>
       <form id="form-entrar" novalidate>
         ${campo({ nome: "login", rotulo: "CPF ou e-mail", obrigatorio: true })}
         ${campo({ nome: "senha", rotulo: "Senha", tipo: "password", obrigatorio: true })}
+        <button type="button" class="link esqueci" id="esqueci">Esqueci minha senha</button>
         <button class="btn" type="submit">Entrar</button>
         <p class="erro-form" role="alert"></p>
       </form>
-      <div class="sp"></div>
-      <p class="s">Primeira vez aqui?</p>
-      <button type="button" class="btn ghost" id="ir-criar">Criar meu acesso</button>
-      <button type="button" class="link" id="esqueci">Esqueci minha senha</button>`,
+      <p class="s centro primeira-vez">
+        Primeira vez aqui? <button type="button" class="link em-linha" id="ir-criar">Criar meu acesso</button>
+      </p>
+      ${botaoInstalar("link")}`,
   );
   const form = ligar(
     "form-entrar",
@@ -83,16 +114,94 @@ export function mostrarEntrada(aoEntrar) {
       }
       secao().hidden = true;
       await aoEntrar();
+      await oferecerDigital();
     },
   );
+  mostrarBotaoDigital(aoEntrar);
   form.querySelector('input[name="login"]')?.setAttribute("autocomplete", "username");
   form.querySelector('input[type="password"]')?.setAttribute("autocomplete", "current-password");
   document.getElementById("ir-criar")?.addEventListener("click", () => mostrarCriarAcesso(aoEntrar));
   document.getElementById("esqueci")?.addEventListener("click", () => mostrarEsqueci(aoEntrar));
 }
 
-/** Endereço desta página: o link do e-mail volta para o mesmo Ponto que a pessoa está usando. */
-const estaPagina = () => `${location.origin}${location.pathname}`;
+/**
+ * Mostra "Entrar com a digital" quando o celular tem leitor. Em destaque, no topo, quando a digital
+ * já foi ligada neste aparelho; senão, como link discreto embaixo (passkey sincronizada de outro aparelho).
+ * @param {() => Promise<void>} aoEntrar
+ */
+async function mostrarBotaoDigital(aoEntrar) {
+  if (!(await digitalDisponivel())) return;
+  const bloco = document.getElementById("entrar-digital");
+  const botao = /** @type {HTMLButtonElement | null} */ (document.getElementById("usar-digital"));
+  if (!bloco || !botao || botao.dataset.ligado) return; // saiu desta tela, ou já ligado
+  botao.dataset.ligado = "1";
+  if (!digitalLigadaAqui()) {
+    botao.className = "link";
+    document.getElementById("form-entrar")?.after(bloco);
+    bloco.querySelector(".ou")?.remove();
+  }
+  bloco.hidden = false;
+  // Deixa o desafio pronto antes do toque (o Safari do iPhone exige; ver ../digital.js).
+  prepararEntradaComDigital();
+  const aoVoltar = () => {
+    if (!botao.isConnected) return document.removeEventListener("visibilitychange", aoVoltar);
+    if (document.visibilityState === "visible") prepararEntradaComDigital();
+  };
+  document.addEventListener("visibilitychange", aoVoltar);
+  const aviso = /** @type {HTMLElement} */ (bloco.querySelector(".erro-form"));
+  botao.addEventListener("click", async () => {
+    aviso.textContent = "";
+    try {
+      await comCarregando(botao, entrarComDigital);
+    } catch (x) {
+      const texto = mensagemDaDigital(x);
+      if (/não está mais ligado/.test(texto)) esquecerDigitalAqui();
+      aviso.textContent = texto;
+      return;
+    }
+    secao().hidden = true;
+    await aoEntrar();
+  });
+}
+
+/**
+ * Logo depois de entrar com a senha: pergunta uma vez se a pessoa quer usar a digital.
+ * O toque em "Usar a digital" é o que deixa o celular pedir a digital (o iPhone exige um toque).
+ */
+async function oferecerDigital() {
+  if (!deveOferecer(await situacaoDaDigital())) return;
+  const nome = nomeDaDigital();
+  prepararLigarDigital();
+  abrirFolha(html`<h3 class="t">Entrar com ${nome}?</h3>
+    <p class="s">Da próxima vez, você entra só com ${nome} deste celular, sem digitar a senha.
+      ${maiuscula(nome)} fica no celular: a Lócus não recebe nem guarda.</p>
+    <button type="button" class="btn" id="oferta-digital">Usar ${nome}</button>
+    <p class="erro-form" role="alert"></p>
+    <button type="button" class="link" id="agora-nao">Agora não</button>`);
+  const botao = /** @type {HTMLButtonElement} */ (document.getElementById("oferta-digital"));
+  const aviso = /** @type {HTMLElement} */ (botao.nextElementSibling);
+  botao.addEventListener("click", async () => {
+    aviso.textContent = "";
+    try {
+      await comCarregando(botao, ligarDigital);
+      fecharFolha();
+      avisar(`Pronto! Da próxima vez, entre com ${nome}.`);
+    } catch (x) {
+      aviso.textContent = mensagemDaDigital(x);
+    }
+  });
+  document.getElementById("agora-nao")?.addEventListener("click", () => {
+    recusarDigital();
+    fecharFolha();
+    avisar(`Tudo bem. Você pode ligar ${nome} depois, em Conta.`);
+  });
+}
+
+/**
+ * Página da senha nova, ao lado desta: o link do e-mail volta para o mesmo Ponto que a pessoa
+ * está usando. Esse endereço precisa estar em Redirect URLs no Supabase (docs/guia-rapido.md).
+ */
+const paginaNovaSenha = () => new URL("nova-senha.html", location.href).href;
 
 /**
  * Esqueci minha senha: manda um e-mail com o link para criar uma senha nova.
@@ -115,7 +224,7 @@ function mostrarEsqueci(aoEntrar) {
     (d) => (!d.email ? "Digite o seu e-mail." : null),
     async (d) => {
       const { error } = await db().auth.resetPasswordForEmail(d.email.toLowerCase(), {
-        redirectTo: estaPagina(),
+        redirectTo: paginaNovaSenha(),
       });
       if (error) throw error;
       avisar("Pronto: se esse e-mail tiver acesso, o link chega em alguns minutos. Olhe também o spam.");
@@ -123,43 +232,6 @@ function mostrarEsqueci(aoEntrar) {
     },
   );
   document.getElementById("voltar-entrar")?.addEventListener("click", () => mostrarEntrada(aoEntrar));
-}
-
-/**
- * Senha nova: aparece quando a pessoa abre o link do e-mail de "Esqueci minha senha".
- * @param {() => Promise<void>} aoEntrar
- */
-export function mostrarNovaSenha(aoEntrar) {
-  secao().hidden = false;
-  pintar(
-    caixa(),
-    html`<h3 id="login-titulo">Crie uma senha nova</h3>
-      <p>Depois disso você já entra direto.</p>
-      <form id="form-nova-senha" novalidate>
-        ${campo({ nome: "senha", rotulo: "Senha nova", tipo: "password", obrigatorio: true, dica: "pelo menos 8 caracteres" })}
-        ${campo({ nome: "senha2", rotulo: "Digite a senha de novo", tipo: "password", obrigatorio: true })}
-        <button class="btn" type="submit">Salvar senha</button>
-        <p class="erro-form" role="alert"></p>
-      </form>`,
-  );
-  const form = ligar(
-    "form-nova-senha",
-    (d) => {
-      if (!d.senha || d.senha.length < 8) return "A senha precisa ter pelo menos 8 caracteres.";
-      if (d.senha !== d.senha2) return "As duas senhas não estão iguais. Digite de novo.";
-      return null;
-    },
-    async (d) => {
-      const { error } = await db().auth.updateUser({ password: d.senha });
-      if (error) throw error;
-      avisar("Senha nova salva.");
-      secao().hidden = true;
-      await aoEntrar();
-    },
-  );
-  form
-    .querySelectorAll('input[type="password"]')
-    .forEach((i) => i.setAttribute("autocomplete", "new-password"));
 }
 
 /**

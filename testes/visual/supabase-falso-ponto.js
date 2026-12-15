@@ -1,5 +1,6 @@
 // Supabase de mentira para o Lócus Ponto: tabelas do esquema "ecossistema" em memória.
-// Usado só por testes/visual/telas-ponto.mjs. ?papel=dono ou ?papel=funcionario escolhe quem entra.
+// Usado só por testes/visual/telas-ponto.mjs. ?papel=dono, ?papel=funcionario ou ?papel=dono-bate
+// (dona que também bate ponto) escolhe quem entra.
 (function () {
   const papel = new URLSearchParams(location.search).get("papel") || "dono";
   const DONO = "d0000000-0000-0000-0000-000000000001";
@@ -103,6 +104,19 @@
       },
     ],
   };
+  if (papel === "dono-bate") {
+    db.ponto_funcionarios.push({
+      id: "p0",
+      conta_id: CONTA,
+      usuario_id: DONO,
+      nome: "Marta Dona",
+      cpf: "39053344705",
+      escala_id: "e1",
+      admissao: null,
+      ativo: true,
+      convite_codigo: null,
+    });
+  }
   // Dias anteriores do mês: jornada completa, com 1 hora extra em dias pares.
   const diaHoje = Number(hoje.slice(8));
   for (let d = 1; d < diaHoje; d += 1) {
@@ -246,9 +260,22 @@
           return { data: null, error: null };
         },
         auth: {
-          getSession: async () => ({ data: { session: { user: { id: uid } } } }),
+          // ?sem-sessao simula um link de senha nova que não vale mais.
+          getSession: async () => ({
+            data: {
+              session: new URLSearchParams(location.search).has("sem-sessao")
+                ? null
+                : { user: { id: uid, email: db.perfis.find((p) => p.id === uid)?.email } },
+            },
+          }),
           onAuthStateChange() {},
           signOut: async () => ({}),
+          passkey: { list: async () => ({ data: [], error: null }) },
+          // "senhaantiga" faz o mesmo erro do Supabase quando a senha nova é igual à de antes.
+          updateUser: async ({ password }) =>
+            password === "senhaantiga"
+              ? { data: {}, error: { message: "New password should be different from the old password." } }
+              : { data: {}, error: null },
         },
       };
     },

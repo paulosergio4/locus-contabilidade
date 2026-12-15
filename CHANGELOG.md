@@ -26,6 +26,28 @@ Formato: o que mudou, do mais novo para o mais antigo. Versões seguem `maior.me
   em dobro), cancelamento, PDF próprio (DANFSe, NT 008) e cofre do certificado A1 com AES-256-GCM.
   Migração `20261215032253_ecossistema_nota_emissor.sql` aplicada no Supabase em 15/12/2026.
 - App do Nota abre PDF e XML por link assinado; o WhatsApp leva o link da consulta pública do governo.
+- Ponto: página própria de senha nova (`web/ponto/nova-senha.html`) para o link de "Esqueci minha senha".
+  Antes o formulário aparecia dentro do app e era coberto pela tela seguinte enquanto o app carregava.
+  Mostra a conta, confere as duas senhas, avisa quando o link venceu e leva ao Ponto já logado.
+  `VERSAO` do service worker passou para `locus-ponto-v9`.
+- Ponto: abre direto em "Bater ponto" (`web/ponto/js/rotas.js`). O gestor que não bate ponto continua abrindo no "Hoje".
+  O app instalado também começa nessa tela (`start_url` do manifest).
+- Ponto: botão "Instalar no celular" na entrada e na Conta (`web/ponto/js/instalar.js`). No Android abre a instalação
+  do navegador; no iPhone mostra o passo a passo do Safari. Some quando o Ponto já está instalado.
+  `VERSAO` do service worker passou para `locus-ponto-v10`.
+- Ponto: entrar com a digital (ou o rosto/PIN do celular), pelas passkeys do Supabase (`web/ponto/js/digital.js`).
+  Depois de entrar com a senha, o Ponto pergunta uma vez se a pessoa quer usar a digital; em Conta dá para ligar
+  e tirar aparelhos. A entrada com CPF/e-mail e senha continua valendo.
+- Ponto: toda vez que abre, pede a digital ou a senha (`web/ponto/js/trava.js`), e de novo quando volta depois de
+  1 minuto fora. O acesso guardado no aparelho é encerrado, não só escondido. Exceções: link de confirmação do
+  e-mail e a volta da página de senha nova. `VERSAO` do service worker passou para `locus-ponto-v11`.
+- Design (regras de tela): o app do escritório passa a seguir o padrão do Ponto. Botão principal em oliva com texto
+  claro, títulos em Mulish Light e "Esqueci a senha", "Voltar" e "Sair" como link discreto; o `ponto.css` deixou
+  de repetir essas regras. Cinza fraco (`--dim`) mais escuro e abas e títulos de seção em 12 px, para passar de 4,5:1.
+  Cobre só no ponto do logo: foco, abas, selos, avisos, ícones e barras do site voltaram ao oliva e à sálvia;
+  o número sobre as abas ficou vermelho, como aviso.
+  Site: menu de três linhas no celular (abaixo de 860 px) e o cabeçalho fixo não cobre mais o título da seção.
+  `VERSAO` dos service workers: `locus-app-v8` e `locus-ponto-v12`.
 
 ## 0.2.0 · 16/11/2026
 

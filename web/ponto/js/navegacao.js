@@ -1,5 +1,6 @@
 /**
  * Navegação do Lócus Ponto por endereço (#/bater, #/hoje, #/equipe, #/ajustes).
+ * Sem tela no endereço, abre "Bater ponto" (ver rotas.js).
  * Mesmo jeito do app do escritório: cada tela é um módulo em js/telas/ que exporta
  * `montar(contexto)` e devolve { conteudo, aoMontar? }. Ao trocar de tela, os
  * ouvintes antigos são desligados pelo AbortSignal.
@@ -10,6 +11,7 @@ import { avisar } from "../../compartilhado/js/ui.js";
 import { attrs, carregando } from "../../app/js/componentes.js";
 import { mensagemDeErro } from "./banco.js";
 import { ehGestor, estado } from "./estado.js";
+import { escolherTela, montarMenu, telasDaPessoa } from "./rotas.js";
 
 import * as bater from "./telas/bater.js";
 import * as hoje from "./telas/hoje.js";
@@ -17,6 +19,7 @@ import * as equipe from "./telas/equipe.js";
 import * as ajustes from "./telas/ajustes.js";
 import * as conta from "./telas/conta.js";
 import * as espelho from "./telas/espelho.js";
+import * as mais from "./telas/mais.js";
 
 /**
  * @typedef {{ parametro: string | null, sinal: AbortSignal }} Contexto
@@ -26,17 +29,20 @@ import * as espelho from "./telas/espelho.js";
  */
 
 /** @type {Record<string, ModuloTela>} */
-const TELAS = { bater, hoje, equipe, ajustes, conta, espelho };
+const TELAS = { bater, hoje, equipe, ajustes, conta, espelho, mais };
 
-/** Abas que a pessoa vê: [rota, texto, ícone]. Gestor que também é funcionário vê as duas coisas. */
-function abas() {
-  /** @type {Array<[string, string, string]>} */
-  const lista = [];
-  if (ehGestor()) lista.push(["hoje", "Hoje", "home"], ["equipe", "Equipe", "users"]);
-  if (estado.eu) lista.push(["bater", "Bater ponto", "relogio"]);
-  if (ehGestor() || estado.eu) lista.push(["espelho", ehGestor() ? "Mês" : "Espelho", "cal"]);
-  lista.push(["ajustes", "Ajustes", "check"], ["conta", "Conta", "pessoa"]);
-  return lista;
+/**
+ * Menu da pessoa: as abas de baixo e o que ficou na tela "Mais" (ver rotas.js).
+ * Gestor que também é funcionário vê as duas coisas.
+ */
+export function menuDaPessoa() {
+  return montarMenu(telasDaPessoa({ gestor: ehGestor(), bate: Boolean(estado.eu) }));
+}
+
+/** Todas as telas que a pessoa pode abrir, inclusive as do "Mais". */
+function permitidas() {
+  const { abas, mais } = menuDaPessoa();
+  return [...abas, ...mais].map(([rota]) => rota);
 }
 
 let controle = new AbortController();
@@ -64,7 +70,9 @@ export function recarregar() {
 
 /** @param {string} ativa */
 function pintarAbas(ativa) {
-  const lista = abas();
+  const { abas: lista, mais } = menuDaPessoa();
+  // Ajustes e Conta abertos pelo "Mais" deixam a aba "Mais" acesa.
+  if (mais.some(([rota]) => rota === ativa)) ativa = "mais";
   const menu = /** @type {HTMLElement} */ (document.getElementById("tabs"));
   menu.style.setProperty("--n-abas", String(lista.length));
   pintar(
@@ -83,9 +91,9 @@ function pintarAbas(ativa) {
 
 async function renderizar() {
   let { tela, parametro } = rotaAtual();
-  const permitidas = abas().map(([rota]) => rota);
-  if (!permitidas.includes(tela)) {
-    tela = permitidas[0];
+  const escolhida = escolherTela(tela, permitidas());
+  if (escolhida !== tela) {
+    tela = escolhida;
     parametro = null;
     history.replaceState(null, "", `#/${tela}`);
   }

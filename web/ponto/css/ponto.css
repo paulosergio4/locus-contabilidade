@@ -23,35 +23,9 @@
 }
 
 /* -----------------------------------------------------------------------------
-   Ajustes de marca só no Ponto (o app do escritório fica como está):
-   - títulos em Mulish Light 300;
-   - botão principal em sálvia escura com texto claro;
-   - espaço igual entre botões empilhados;
-   - "Sair" e "Voltar" como link discreto, não como botão.
+   Botões, títulos finos e o link discreto agora vêm do app.css (mesmo padrão no
+   Ponto e no app do escritório). Aqui fica só o espaço igual entre botões empilhados.
    ----------------------------------------------------------------------------- */
-.login h3,
-h2.t,
-h3.t {
-  font-weight: 300;
-  letter-spacing: -0.01em;
-}
-.login h3 {
-  font-size: 30px;
-}
-
-.btn {
-  background: var(--deep);
-  color: var(--cream);
-  font-weight: 700;
-}
-.btn:active {
-  filter: brightness(0.92);
-}
-.btn.ghost {
-  background: transparent;
-  color: var(--ink);
-  border: 1px solid #ddd3c4;
-}
 
 /* Espaço fixo entre um botão e o próximo (no app do escritório o .sp estica). */
 .login .sp,
@@ -61,24 +35,6 @@ main .sp {
 }
 .login form .btn {
   margin-top: 6px;
-}
-
-/* Link discreto: ação que existe, mas não é o caminho principal. */
-.link {
-  display: block;
-  width: 100%;
-  margin-top: 18px;
-  padding: 10px;
-  background: none;
-  border: 0;
-  color: var(--muted);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  text-align: center;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
 }
 
 /* Botão grande: fácil de acertar com o polegar, mesmo com pressa. */
@@ -229,4 +185,62 @@ fieldset.dias label {
 .assinado {
   color: var(--good);
   font-weight: 600;
+}
+
+/* Passo a passo de "Instalar no celular" (folha) */
+.passos {
+  margin: 12px 0;
+  padding-left: 22px;
+  line-height: 1.6;
+}
+.passos li + li {
+  margin-top: 6px;
+}
+
+/* Endereço do Ponto para copiar e abrir no Safari (iPhone) */
+.endereco {
+  margin: 8px 0;
+  word-break: break-all;
+  user-select: all;
+}
+
+/* Entrar com a digital: aviso "ou entre com a senha" na entrada e o bloco da Conta */
+.login .ou {
+  margin: 14px 0 4px;
+}
+.digital {
+  margin: 18px 0;
+}
+.digital-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.digital-item .link {
+  width: auto;
+  margin: 0;
+}
+
+/* Entrar: "Esqueci minha senha" discreto logo abaixo do campo de senha. */
+.login .link.esqueci {
+  width: auto;
+  margin: -4px 0 12px auto;
+  padding: 4px 0;
+  font-size: 13px;
+  text-align: right;
+}
+/* Link dentro de uma frase ("Primeira vez aqui? Criar meu acesso"). */
+.link.em-linha {
+  display: inline;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  color: var(--olive);
+  font-size: inherit;
+}
+.login .primeira-vez {
+  margin-top: 22px;
 }

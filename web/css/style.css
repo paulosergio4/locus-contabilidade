@@ -76,6 +76,8 @@
 }
 html {
   scroll-behavior: smooth;
+  /* o cabeçalho fixo não cobre o título da seção ao tocar num link do menu */
+  scroll-padding-top: 84px;
 }
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -245,13 +247,51 @@ header {
   background: transparent;
   color: var(--olive);
 }
+/* Menu do celular: abaixo de 860 px os links viram uma lista que abre pelo botão de três linhas. */
+.menu-btn {
+  display: none;
+}
+.menu-btn:hover {
+  transform: none;
+}
 @media (max-width: 860px) {
   .nav ul {
     display: none;
   }
+  .menu-btn {
+    display: grid;
+  }
+  header.menu-aberto .nav ul {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    padding: 4px max(20px, env(safe-area-inset-right, 0px)) 12px max(20px, env(safe-area-inset-left, 0px));
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+    box-shadow: 0 18px 30px -24px rgb(43, 40, 38, 0.45);
+    font-size: 1rem;
+  }
+  header.menu-aberto .nav ul li + li {
+    border-top: 1px solid var(--line);
+  }
+  header.menu-aberto .nav ul a {
+    display: block;
+    padding: 14px 0;
+    color: var(--ink);
+  }
   .nav .btn {
     padding: 10px 16px;
     font-size: 0.82rem;
+  }
+}
+/* Com o botão do menu, o cabeçalho fica apertado no celular: fica só "Lócus" ao lado do símbolo. */
+@media (max-width: 560px) {
+  .nav .brand-name small {
+    display: none;
   }
 }
 @media (max-width: 480px) {
@@ -1019,7 +1059,7 @@ body {
   width: 100%;
   transform-origin: 0 50%;
   transform: scaleX(0);
-  background: linear-gradient(90deg, var(--olive), #9ba88f, #c98e66);
+  background: linear-gradient(90deg, var(--olive), #9ba88f);
   z-index: 20;
   pointer-events: none;
 }
@@ -1255,7 +1295,7 @@ body {
 }
 .service:hover svg {
   transform: translateY(-2px) scale(1.08);
-  stroke: var(--copper, #b87a55);
+  stroke: var(--olive);
 }
 @media (prefers-reduced-motion: reduce) {
   .service.svc.pre,
@@ -1361,8 +1401,8 @@ img {
 .problema-t b {
   font-weight: 800;
 }
-.problema-t .cobre {
-  color: #b87a55;
+.problema-t .destaque {
+  color: var(--olive);
 }
 .problema-r {
   color: var(--muted);
@@ -1390,7 +1430,7 @@ img {
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #d9a06f;
+  color: #c7d1bc; /* sálvia clara: o cobre fica só no ponto do logo */
   border-top: 2px solid #9ba88f;
   padding-top: 14px;
 }
@@ -1424,7 +1464,7 @@ img {
   height: 30px;
   flex: none;
   fill: none;
-  stroke: #b87a55;
+  stroke: var(--on-olive);
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -1473,7 +1513,7 @@ img {
   display: block;
   height: 100%;
   border-radius: 7px;
-  background: linear-gradient(90deg, #9ba88f, #b87a55);
+  background: #9ba88f;
 }
 .limite small {
   font-size: 0.72rem;

@@ -47,6 +47,7 @@ const erros = [];
 const cenarios = [
   ["dono", ["hoje", "equipe", "espelho", "espelho/x/p1", "ajustes", "conta"]],
   ["funcionario", ["bater", "espelho", "ajustes", "conta"]],
+  ["dono-bate", ["bater", "hoje", "mais", "ajustes"]],
 ];
 for (const [papel, telas] of cenarios) {
   for (const [nome, viewport] of [
@@ -55,8 +56,16 @@ for (const [papel, telas] of cenarios) {
   ]) {
     const pagina = await navegador.newPage({ viewport });
     await pagina.context().grantPermissions([]);
+    // O Ponto pede a digital ou a senha ao abrir (trava.js); para fotografar as telas, finge que acabou de entrar.
+    await pagina.addInitScript(() => sessionStorage.setItem("locus-ponto.liberado", String(Date.now())));
     pagina.on("pageerror", (e) => erros.push(`${papel}/${nome}: ${e.message}`));
     pagina.on("console", (m) => m.type() === "error" && erros.push(`${papel}/${nome} console: ${m.text()}`));
+    // Sem tela no endereço: quem bate ponto abre em "Bater ponto"; o dono, que não bate, no "Hoje".
+    await pagina.goto(`http://localhost:8766/ponto/?papel=${papel}`);
+    await pagina.waitForTimeout(700);
+    const abriu = new URL(pagina.url()).hash;
+    const esperada = papel === "dono" ? "#/hoje" : "#/bater";
+    if (abriu !== esperada) erros.push(`${papel}/${nome}: abriu em ${abriu}, esperava ${esperada}`);
     for (const tela of telas) {
       await pagina.goto(`http://localhost:8766/ponto/?papel=${papel}#/${tela}`);
       await pagina.waitForTimeout(700);
@@ -91,6 +100,121 @@ for (const [papel, telas] of cenarios) {
     await pagina.close();
   }
 }
+
+// Entrar no celular (navegador de celular): "Instalar no celular" aparece; no computador, não.
+{
+  const contexto = await navegador.newContext({
+    viewport: { width: 390, height: 844 },
+    userAgent:
+      "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Mobile Safari/537.36",
+  });
+  const pagina = await contexto.newPage();
+  pagina.on("pageerror", (e) => erros.push(`entrada no celular: ${e.message}`));
+  await pagina.goto("http://localhost:8766/ponto/?papel=dono");
+  await pagina.waitForTimeout(700);
+  await pagina.evaluate(async () => {
+    const m = await import("/ponto/js/telas/entrada.js");
+    m.mostrarEntrada(async () => {});
+  });
+  await pagina.waitForTimeout(300);
+  if (!(await pagina.locator("[data-instalar]").count()))
+    erros.push("entrada no celular: sem Instalar no celular");
+  await pagina.screenshot({ path: `${saida}/entrada-celular.png` });
+  await contexto.close();
+}
+
+// Trava: abrindo o Ponto sem acabar de entrar, aparece a entrada e as abas ficam escondidas.
+{
+  const pagina = await navegador.newPage({ viewport: { width: 390, height: 844 } });
+  pagina.on("pageerror", (e) => erros.push(`trava: ${e.message}`));
+  await pagina.goto("http://localhost:8766/ponto/?papel=funcionario");
+  await pagina.waitForTimeout(700);
+  if (
+    !(await pagina
+      .locator("#form-entrar")
+      .isVisible()
+      .catch(() => false))
+  )
+    erros.push("trava: abriu sem pedir a digital ou a senha");
+  if (
+    await pagina
+      .locator("#app")
+      .isVisible()
+      .catch(() => false)
+  )
+    erros.push("trava: as abas ficaram à mostra");
+  await pagina.screenshot({ path: `${saida}/trava-entrada.png` });
+  // Enter no campo de senha envia o formulário (vazio, o próprio app avisa o que falta).
+  await pagina.press("#c-senha", "Enter");
+  await pagina.waitForTimeout(200);
+  if (!/Preencha/.test(await pagina.locator("#form-entrar .erro-form").innerText()))
+    erros.push("entrada: Enter não enviou o formulário");
+  // No computador o Ponto não oferece a digital (nem botão, nem pergunta).
+  if (
+    await pagina
+      .locator("#entrar-digital")
+      .isVisible()
+      .catch(() => false)
+  )
+    erros.push("entrada: digital apareceu no computador");
+  await pagina.close();
+}
+
+// Senha nova: o link de "Esqueci minha senha" que cai no Ponto vai para a página própria,
+// e o formulário não pode ser coberto pelo resto do app.
+{
+  const pagina = await navegador.newPage({ viewport: { width: 390, height: 844 } });
+  pagina.on("pageerror", (e) => erros.push(`nova-senha: ${e.message}`));
+  pagina.on("console", (m) => m.type() === "error" && erros.push(`nova-senha console: ${m.text()}`));
+  const base = "http://localhost:8766/ponto";
+  const texto = () => pagina.locator("#login-conteudo").innerText();
+
+  await pagina.goto(`${base}/?papel=dono#access_token=falso&type=recovery`);
+  await pagina.waitForURL(/nova-senha\.html/, { timeout: 5000 }).catch(() => {});
+  await pagina.waitForTimeout(1200);
+  if (
+    !(await pagina
+      .locator("#form-nova-senha")
+      .isVisible()
+      .catch(() => false))
+  )
+    erros.push(`nova-senha: o formulário não ficou na tela (${pagina.url()})`);
+  await pagina.screenshot({ path: `${saida}/nova-senha-formulario.png` });
+
+  await pagina.fill("#c-senha", "curta");
+  await pagina.fill("#c-senha2", "curta");
+  await pagina.click('#form-nova-senha button[type="submit"]');
+  if (!/pelo menos 8/.test(await texto())) erros.push("nova-senha: não avisou a senha curta");
+
+  await pagina.fill("#c-senha", "senhaantiga");
+  await pagina.fill("#c-senha2", "senhaantiga");
+  await pagina.click('#form-nova-senha button[type="submit"]');
+  await pagina.waitForTimeout(300);
+  if (!/diferente da antiga/.test(await texto())) erros.push("nova-senha: não traduziu o erro do servidor");
+  await pagina.screenshot({ path: `${saida}/nova-senha-erro.png` });
+
+  await pagina.fill("#c-senha", "senhanova123");
+  await pagina.fill("#c-senha2", "senhanova123");
+  await pagina.click('#form-nova-senha button[type="submit"]');
+  await pagina.waitForTimeout(300);
+  if (!/Senha nova salva/.test(await texto())) erros.push("nova-senha: não mostrou que salvou");
+  await pagina.screenshot({ path: `${saida}/nova-senha-pronto.png` });
+  await pagina
+    .waitForURL(/\/ponto\/$/, { timeout: 5000 })
+    .catch(() => erros.push("nova-senha: não voltou ao Ponto"));
+
+  for (const [nome, endereco] of [
+    ["vencido", `${base}/nova-senha.html#error=access_denied&error_code=otp_expired`],
+    ["sem-sessao", `${base}/nova-senha.html?sem-sessao`],
+  ]) {
+    await pagina.goto(endereco);
+    await pagina.waitForTimeout(500);
+    if (!/não vale mais/.test(await texto())) erros.push(`nova-senha ${nome}: não avisou o link vencido`);
+    await pagina.screenshot({ path: `${saida}/nova-senha-${nome}.png` });
+  }
+  await pagina.close();
+}
+
 await navegador.close();
 servidor.close();
 console.log(erros.length ? `Problemas:\n${erros.join("\n")}` : "Todas as telas do Ponto abriram sem erro.");

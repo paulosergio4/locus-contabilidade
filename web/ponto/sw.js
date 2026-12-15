@@ -4,18 +4,25 @@
  * vão sempre direto para o servidor, que dá a hora oficial.
  * Ao mudar qualquer arquivo do app, aumente a VERSAO para os aparelhos atualizarem.
  */
-const VERSAO = "locus-ponto-v8";
+const VERSAO = "locus-ponto-v16";
 const ARQUIVOS = [
   "./",
   "./index.html",
+  "./nova-senha.html",
   "./css/ponto.css",
+  "./css/nova-senha.css",
   "./manifest.webmanifest",
   "./icones/icone-192.png",
   "./js/main.js",
+  "./js/nova-senha.js",
   "./js/banco.js",
   "./js/estado.js",
   "./js/calculo.js",
   "./js/navegacao.js",
+  "./js/rotas.js",
+  "./js/instalar.js",
+  "./js/digital.js",
+  "./js/trava.js",
   "./js/telas/entrada.js",
   "./js/telas/bater.js",
   "./js/telas/hoje.js",
@@ -23,6 +30,7 @@ const ARQUIVOS = [
   "./js/telas/ajustes.js",
   "./js/telas/conta.js",
   "./js/telas/espelho.js",
+  "./js/telas/mais.js",
   "../app/css/app.css",
   "../app/js/componentes.js",
   "../compartilhado/vendor/supabase.js",

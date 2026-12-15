@@ -3,7 +3,7 @@
   "short_name": "Lócus Ponto",
   "description": "O ponto da sua empresa no celular, simples e dentro da lei.",
   "lang": "pt-BR",
-  "start_url": "./",
+  "start_url": "./#/bater",
   "scope": "./",
   "display": "standalone",
   "background_color": "#F4F2EE",
