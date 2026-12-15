@@ -87,9 +87,9 @@ export async function trocarConta(contaId) {
   await carregarEu();
 }
 
-/** Dono ou gerente da empresa aberta. */
+/** Dono, gerente ou RH da empresa aberta. */
 export function ehGestor() {
-  return estado.conta?.papel === "dono" || estado.conta?.papel === "gerente";
+  return ["dono", "gerente", "rh"].includes(estado.conta?.papel ?? "");
 }
 
 /** Nome curto da empresa aberta. */

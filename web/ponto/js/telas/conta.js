@@ -28,7 +28,7 @@ import {
   removerDigital,
 } from "../digital.js";
 
-const PAPEIS = { dono: "Dono", gerente: "Gerente", funcionario: "Funcionário" };
+const PAPEIS = { dono: "Dono", gerente: "Gerente", rh: "RH", funcionario: "Funcionário" };
 
 /** Folha para colocar o CPF de quem criou o acesso antes de o CPF existir no cadastro. */
 function abrirCpf() {
