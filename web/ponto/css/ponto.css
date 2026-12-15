@@ -83,14 +83,19 @@ h3.sec {
 .numeros > * {
   display: grid;
   gap: 2px;
-  padding: 12px;
+  min-width: 0;
+  padding: 12px 10px;
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--card);
   text-align: left;
 }
+/* O número fica numa linha só ("+53 min" não quebra) e diminui em tela estreita. */
 .numeros b {
-  font-size: 26px;
+  overflow: hidden;
+  font-size: clamp(17px, 5.6vw, 26px);
+  white-space: nowrap;
+  text-overflow: clip;
   font-weight: 300;
   color: var(--olive);
 }

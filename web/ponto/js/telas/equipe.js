@@ -1,7 +1,8 @@
 /**
  * Equipe (dono ou gerente): funcionários, escalas e onde fica a empresa.
  * Funcionário novo ganha um código de convite; o gestor manda pelo WhatsApp e o
- * funcionário usa o código ao criar o acesso dele.
+ * funcionário usa o código ao criar o acesso dele. Tocando em quem já usa o app,
+ * o gestor muda o cargo (funcionário, gerente ou RH).
  */
 import { cpfValido, soDigitos } from "../../../compartilhado/js/formatos.js";
 import { html } from "../../../compartilhado/js/html.js";
@@ -26,6 +27,13 @@ import { estado, nomeDaEmpresa } from "../estado.js";
  */
 
 const DIAS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+/** Cargos no app: o que cada um pode fazer. */
+const CARGOS = /** @type {Record<string, string>} */ ({
+  dono: "Dono",
+  gerente: "Gerente",
+  rh: "RH",
+  funcionario: "Funcionário",
+});
 const ENDERECO_APP = new URL("./", location.href).href;
 
 /** @param {PontoEscala} e */
@@ -104,6 +112,46 @@ function mostrarConvite(f) {
     <button type="button" class="btn ghost" id="copiar-convite">Copiar mensagem</button>`);
   document.getElementById("copiar-convite")?.addEventListener("click", async () => {
     avisar((await copiar(texto)) ? "Mensagem copiada." : "Não deu para copiar.", "ok");
+  });
+}
+
+/**
+ * Cargo de quem já usa o app: funcionário, gerente ou RH. O dono e o próprio gestor não mudam.
+ * @param {PontoFuncionario} f
+ * @param {string} cargo
+ */
+function editarCargo(f, cargo) {
+  const ehDono = cargo === "dono";
+  const ehEu = f.usuario_id === estado.perfil?.id;
+  abrirFolha(html`<h3 class="t">${f.nome}</h3>
+    <p class="s">Cargo atual: ${CARGOS[cargo] ?? "Funcionário"}</p>
+    ${
+      ehDono || ehEu
+        ? html`<p class="s">${ehDono ? "O cargo do dono não muda." : "Você não pode mudar o próprio cargo."}</p>`
+        : html`<form id="form-cargo" novalidate>
+            ${campo({
+              nome: "papel",
+              rotulo: "Cargo no app",
+              tipo: "select",
+              obrigatorio: true,
+              valor: cargo,
+              opcoes: [
+                ["funcionario", "Funcionário"],
+                ["gerente", "Gerente"],
+                ["rh", "RH"],
+              ],
+            })}
+            <p class="s">Funcionário bate o ponto e vê o próprio espelho. Gerente e RH cuidam da equipe, dos ajustes e dos espelhos de todos.</p>
+            <button class="btn" type="submit">Salvar cargo</button>
+          </form>`
+    }`);
+  if (ehDono || ehEu) return;
+  ligarFormulario("form-cargo", async (d) => {
+    const { error } = await db().rpc("mudar_cargo", { p_funcionario: f.id, p_papel: d.papel });
+    if (error) throw error;
+    fecharFolha();
+    avisar(`${f.nome.split(" ")[0]} agora é ${CARGOS[d.papel] ?? d.papel}.`);
+    recarregarTela();
   });
 }
 
@@ -198,12 +246,15 @@ function editarLocal(conf) {
  */
 export async function montar(_ctx) {
   const conta = estado.conta?.conta_id ?? "";
-  const [funcs, escalas, conf] = await Promise.all([
+  const [funcs, escalas, conf, membros] = await Promise.all([
     db().from("ponto_funcionarios").select("*").eq("conta_id", conta).order("nome"),
     db().from("ponto_escalas").select("*").eq("conta_id", conta).order("nome"),
     db().from("ponto_configuracoes").select("*").eq("conta_id", conta).maybeSingle(),
+    db().from("conta_membros").select("usuario_id, papel").eq("conta_id", conta),
   ]);
-  for (const r of [funcs, escalas, conf]) if (r.error) throw r.error;
+  for (const r of [funcs, escalas, conf, membros]) if (r.error) throw r.error;
+  /** @type {Map<string, string>} */
+  const cargos = new Map((membros.data ?? []).map((m) => [m.usuario_id, m.papel]));
   /** @type {PontoFuncionario[]} */
   const funcionarios = funcs.data ?? [];
   /** @type {PontoEscala[]} */
@@ -223,13 +274,14 @@ export async function montar(_ctx) {
               icone: "pessoa",
               titulo: f.nome,
               detalhe: [
+                f.usuario_id ? (CARGOS[cargos.get(f.usuario_id) ?? ""] ?? "Funcionário") : "",
                 listaEscalas.find((e) => e.id === f.escala_id)?.nome ?? "sem escala",
                 f.ativo ? "" : "desligado",
                 f.usuario_id ? "usa o app" : `código ${f.convite_codigo}`,
               ]
                 .filter(Boolean)
                 .join(" · "),
-              atributos: f.usuario_id ? {} : { "data-convite": f.id },
+              atributos: { "data-func": f.id },
             }),
           )}
         </div>`
@@ -265,11 +317,13 @@ export async function montar(_ctx) {
       raiz.addEventListener(
         "click",
         (e) => {
-          const alvo = e.target instanceof Element ? e.target.closest("[data-convite], [data-local]") : null;
+          const alvo = e.target instanceof Element ? e.target.closest("[data-func], [data-local]") : null;
           if (!(alvo instanceof HTMLElement)) return;
           if (alvo.dataset.local) return editarLocal(config);
-          const f = funcionarios.find((x) => x.id === alvo.dataset.convite);
-          if (f) mostrarConvite(f);
+          const f = funcionarios.find((x) => x.id === alvo.dataset.func);
+          if (!f) return;
+          if (f.usuario_id) editarCargo(f, cargos.get(f.usuario_id) ?? "funcionario");
+          else mostrarConvite(f);
         },
         { signal: sinal },
       );
