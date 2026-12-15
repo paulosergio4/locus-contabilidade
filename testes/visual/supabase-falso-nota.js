@@ -168,9 +168,10 @@
     extra: false,
     refeita_de: null,
     numero: String(n),
-    chave: null,
-    link_pdf: "https://exemplo.test/nota.pdf",
-    link_xml: "https://exemplo.test/nota.xml",
+    // Como o emissor grava: chave da NFS-e e caminhos no bucket privado "notas".
+    chave: "3152006211222333000181000000000000" + String(n).padStart(16, "0"),
+    link_pdf: `${CONTA}/n${n}.pdf`,
+    link_xml: `${CONTA}/n${n}.xml`,
     motivo_recusa: null,
     motivo_cancelamento: null,
     pedida_em: antes(n * 20),

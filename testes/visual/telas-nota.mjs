@@ -104,12 +104,20 @@ for (const [papel, telas] of cenarios) {
       await pagina.click('[data-acao="outra"]');
       await pagina.click('[data-acao="cliente-novo"]');
       await foto(pagina, "passo-cliente-novo");
+      // Espera o aviso "Nota enviada." sumir, para não sair nas próximas fotos.
+      await pagina.waitForTimeout(2800);
       // Nota recusada: explicação simples.
       await pagina.goto(`http://localhost:8767/nota/?papel=mei#/notas/n2`);
       await pagina.waitForTimeout(600);
       const folha = await pagina.locator("#sheet").innerText();
       if (!/inscrição municipal/i.test(folha)) erros.push("recusada: explicação não apareceu");
       await pagina.screenshot({ path: `${saida}/nota-recusada.png` });
+      // Nota emitida: botões de PDF e XML (link assinado) e WhatsApp.
+      await pagina.goto(`http://localhost:8767/nota/?papel=mei#/notas/n1`);
+      await pagina.waitForTimeout(600);
+      if (!/Baixar PDF/.test(await pagina.locator("#sheet").innerText()))
+        erros.push("emitida: botão de PDF não apareceu");
+      await pagina.screenshot({ path: `${saida}/nota-emitida.png` });
     }
     await pagina.close();
   }
