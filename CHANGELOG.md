@@ -29,7 +29,7 @@ Formato: o que mudou, do mais novo para o mais antigo. Versões seguem `maior.me
 - Lócus Nota emite por **procuração**: a Lócus Tecnologia tem um certificado A1 e emite pelas empresas que a
   autorizaram na Receita (o MEI não precisa de certificado). App com "Autorizar a Lócus" (Conta, aviso no Início e
   passo antes de emitir), emissor escolhe o certificado (próprio ou da procuradora) e trata o erro E0718. Migração
-  `20261216000000_ecossistema_nota_procuracao.sql` testada, ainda não aplicada. Demonstração das telas sem banco:
+  `20261215160239_ecossistema_nota_procuracao.sql` aplicada no Supabase em 15/12/2026. Demonstração das telas sem banco:
   `npm run demo:nota`.
 - Ponto: página própria de senha nova (`web/ponto/nova-senha.html`) para o link de "Esqueci minha senha".
   Antes o formulário aparecia dentro do app e era coberto pela tela seguinte enquanto o app carregava.
