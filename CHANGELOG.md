@@ -40,6 +40,10 @@ Formato: o que mudou, do mais novo para o mais antigo. Versões seguem `maior.me
   continua guardada). Abre em Ajustes ou tocando no dia do espelho, que também oferece "Esqueci de bater" já com
   o dia preenchido. Dia com número ímpar de batidas aparece destacado como "Sem par", com aviso acima da lista.
   `VERSAO` do service worker passou para `locus-ponto-v17`.
+- Ponto: em Equipe, o gestor toca no funcionário que já usa o app e muda o cargo (funcionário, gerente ou RH),
+  pela função `mudar_cargo` no banco. O cargo do dono e o próprio cargo não mudam. O cargo aparece na lista.
+- Ponto: os números do quadro do espelho (trabalhadas, banco de horas, faltas) ficam numa linha só e diminuem em
+  tela estreita. `VERSAO` do service worker passou para `locus-ponto-v18`.
 
 ## 0.2.0 · 16/11/2026
 
