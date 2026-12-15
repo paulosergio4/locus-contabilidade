@@ -36,6 +36,10 @@ Formato: o que mudou, do mais novo para o mais antigo. Versões seguem `maior.me
   o número sobre as abas ficou vermelho, como aviso.
   Site: menu de três linhas no celular (abaixo de 860 px) e o cabeçalho fixo não cobre mais o título da seção.
   `VERSAO` dos service workers: `locus-app-v8` e `locus-ponto-v12`.
+- Ponto: pedido "Uma batida está errada" (tira da conta uma batida a mais ou no horário errado; a original
+  continua guardada). Abre em Ajustes ou tocando no dia do espelho, que também oferece "Esqueci de bater" já com
+  o dia preenchido. Dia com número ímpar de batidas aparece destacado como "Sem par", com aviso acima da lista.
+  `VERSAO` do service worker passou para `locus-ponto-v17`.
 
 ## 0.2.0 · 16/11/2026
 

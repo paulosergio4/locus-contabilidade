@@ -190,3 +190,44 @@ test("csvDaFolha monta a planilha com ponto e vírgula", () => {
   assert.ok(cab.startsWith("Competência;Funcionário"));
   assert.equal(linha, '2026-12;"Fábio; Souza";52998224725;08:00;09:00;01:00;00:00;01:00;0');
 });
+
+test("espelhoDoMes: ajuste que inclui a entrada sem tirar a batida atrasada deixa o dia sem par", () => {
+  // O caso real de 14/12: bateu 08:44, pediu 08:00 e a 08:44 continuou contando.
+  /** @param {string} hora @param {string} id */
+  const b = (hora, id) => ({ id, marcado_em: new Date(`2026-12-14T${hora}:00-03:00`).toISOString() });
+  const batidas = [b("08:44", "atrasada"), b("11:03", "a"), b("13:16", "b"), b("18:05", "c")];
+  const incluir = {
+    tipo: /** @type {const} */ ("incluir"),
+    horario: new Date("2026-12-14T08:00:00-03:00").toISOString(),
+    marcacao_id: null,
+    situacao: /** @type {const} */ ("aprovado"),
+  };
+  const hoje = new Date("2026-12-15T13:00:00-03:00");
+  const errado = espelhoDoMes({ ano: 2026, mes: 12, escala: COMERCIAL, batidas, ajustes: [incluir], hoje });
+  const dia14 = errado.dias.find((d) => d.dia === "2026-12-14");
+  assert.equal(dia14?.semPar, true);
+  assert.equal(
+    dia14?.batidas.find((x) => x.id === "atrasada")?.ajuste,
+    false,
+    "batida original tem id para pedir o ajuste",
+  );
+
+  // Com a 08:44 desconsiderada, os pares voltam ao lugar: 08:00–11:03 e 13:16–18:05.
+  const desconsiderar = {
+    tipo: /** @type {const} */ ("desconsiderar"),
+    horario: null,
+    marcacao_id: "atrasada",
+    situacao: /** @type {const} */ ("aprovado"),
+  };
+  const certo = espelhoDoMes({
+    ano: 2026,
+    mes: 12,
+    escala: COMERCIAL,
+    batidas,
+    ajustes: [incluir, desconsiderar],
+    hoje,
+  });
+  const dia14certo = certo.dias.find((d) => d.dia === "2026-12-14");
+  assert.equal(dia14certo?.semPar, false);
+  assert.equal(dia14certo?.trabalhado, 3 * 60 + 3 + 4 * 60 + 49);
+});

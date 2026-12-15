@@ -152,9 +152,11 @@ export function cpfMascarado(cpf) {
  * @typedef {{ tipo: "incluir" | "desconsiderar", horario: string | null, marcacao_id: string | null,
  *   situacao: "pendente" | "aprovado" | "recusado" }} Ajuste
  * @typedef {{ id?: string, marcado_em: string }} BatidaComId
- * @typedef {{ marcado_em: string, ajuste: boolean }} BatidaDoEspelho
+ * @typedef {{ marcado_em: string, ajuste: boolean, id: string | null }} BatidaDoEspelho
+ *   id: a batida original (para pedir "essa batida está errada"); null quando veio de ajuste.
  * @typedef {{ dia: string, batidas: BatidaDoEspelho[], trabalhado: number, previsto: number,
- *   saldo: number, falta: boolean }} DiaDoEspelho
+ *   saldo: number, falta: boolean, semPar: boolean }} DiaDoEspelho
+ *   semPar: dia que já passou com número ímpar de batidas (uma entrada sem saída, ou uma a mais).
  * @typedef {{ trabalhado: number, previsto: number, saldo: number, extras: number, devidas: number,
  *   faltas: number }} TotaisDoEspelho
  */
@@ -185,6 +187,8 @@ export function horasMinutos(minutos) {
  * Espelho de ponto do mês de um funcionário.
  * - Batidas originais nunca somem: as desconsideradas por ajuste aprovado só deixam de contar.
  * - Ajuste "incluir" aprovado entra como batida marcada de ajuste.
+ * - Dia passado com número ímpar de batidas fica marcado (semPar): os pares saem trocados
+ *   e as horas erradas. O espelho avisa e oferece o ajuste.
  * - Saldo do dia = trabalhado - previsto. Dias futuros não contam. Hoje conta só o que já foi feito.
  * Dias antes do início (admissão ou cadastro) não contam como falta.
  * @param {{ ano: number, mes: number, escala: Escala | null, batidas: BatidaComId[], ajustes: Ajuste[],
@@ -196,10 +200,12 @@ export function espelhoDoMes({ ano, mes, escala, batidas, ajustes, hoje = new Da
   const fora = new Set(aprovados.filter((a) => a.tipo === "desconsiderar").map((a) => a.marcacao_id));
   /** @type {BatidaDoEspelho[]} */
   const todas = [
-    ...batidas.filter((b) => !fora.has(b.id ?? "")).map((b) => ({ marcado_em: b.marcado_em, ajuste: false })),
+    ...batidas
+      .filter((b) => !fora.has(b.id ?? ""))
+      .map((b) => ({ marcado_em: b.marcado_em, ajuste: false, id: b.id ?? null })),
     ...aprovados
       .filter((a) => a.tipo === "incluir" && a.horario)
-      .map((a) => ({ marcado_em: /** @type {string} */ (a.horario), ajuste: true })),
+      .map((a) => ({ marcado_em: /** @type {string} */ (a.horario), ajuste: true, id: null })),
   ].sort((a, b) => a.marcado_em.localeCompare(b.marcado_em));
 
   const diaDeHoje = diaBR(hoje);
@@ -218,6 +224,7 @@ export function espelhoDoMes({ ano, mes, escala, batidas, ajustes, hoje = new Da
         previsto,
         saldo: previsto || dia < diaDeHoje ? trabalhado - previsto : 0,
         falta: previsto > 0 && doDia.length === 0,
+        semPar: dia < diaDeHoje && doDia.length % 2 === 1,
       };
     });
 

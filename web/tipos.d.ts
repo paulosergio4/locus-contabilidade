@@ -193,6 +193,8 @@ export interface PontoAjuste {
   situacao: "pendente" | "aprovado" | "recusado";
   criado_em: string;
   ponto_funcionarios: { nome: string } | null;
+  /** Batida original que o pedido "desconsiderar" quer tirar da conta. */
+  ponto_marcacoes?: { marcado_em: string } | null;
 }
 
 declare global {
