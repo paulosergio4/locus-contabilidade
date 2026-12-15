@@ -69,6 +69,6 @@ PDF e XML ficam no bucket privado `notas` (`<conta>/<nota>.pdf`); quem é da emp
 
 ## Aplicado no projeto
 
-Todas as migrações desta pasta, **menos a `20261213000000_ecossistema_nota_emissor.sql`**, foram aplicadas em 12/12/2026 no projeto `locus-contabilidade` pelo conector do Supabase. Os
+Todas as migrações desta pasta foram aplicadas (a do emissor, `20261215032253_ecossistema_nota_emissor.sql`, em 15/12/2026) no projeto `locus-contabilidade` pelo conector do Supabase. Os
 nomes dos arquivos usam a mesma data e hora registradas no banco. Migrações novas do Ecossistema seguem o mesmo
 caminho (conector ou SQL Editor); o `supabase db push` só conhece a pasta `supabase/` do escritório.

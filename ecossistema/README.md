@@ -87,8 +87,8 @@ o link da consulta pública do governo.
 ### Antes de abrir o Lócus Nota
 
 1. Migração `20261212225627_ecossistema_nota.sql` já aplicada no Supabase (12/12/2026).
-2. Migração `20261213000000_ecossistema_nota_emissor.sql` (cofre, numeração da DPS, usuário
-   `locus_emissor`, bucket `notas`): **ainda não aplicada**, espera o ok do Paulo.
+2. Migração `20261215032253_ecossistema_nota_emissor.sql` (cofre, numeração da DPS, usuário
+   `locus_emissor`, bucket `notas`): aplicada no Supabase em 15/12/2026.
 3. Testar o emissor na produção restrita com um certificado A1 de teste; depois colocar no ar.
 4. Ligar as guias pelo Serpro (Integra Contador), junto com o Robô fiscal do escritório.
 5. Contador responsável conferir [CONFERENCIA-CONTADOR.md](CONFERENCIA-CONTADOR.md) e as mensagens de

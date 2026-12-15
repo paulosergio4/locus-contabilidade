@@ -47,8 +47,8 @@ de um servidor sempre ligado.
 
 ## Passo a passo para colocar no ar
 
-1. **Aplicar a migração** `ecossistema/supabase/migrations/20261213000000_ecossistema_nota_emissor.sql`
-   (só com o ok do Paulo).
+1. **Aplicar a migração** `ecossistema/supabase/migrations/20261215032253_ecossistema_nota_emissor.sql`
+   (aplicada em 15/12/2026; nada a fazer).
 2. **Dar senha ao usuário do emissor**, no SQL Editor do Supabase (escolha uma senha forte e guarde
    no gerenciador de senhas; não cole a senha em nenhum arquivo do repositório):
    `alter role locus_emissor login password '...';`

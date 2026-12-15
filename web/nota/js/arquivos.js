@@ -2,7 +2,7 @@
  * PDF e XML das notas. O emissor grava os arquivos no bucket privado "notas" do Supabase
  * (caminho <conta>/<nota>.pdf) e guarda esse caminho em link_pdf e link_xml. Para abrir,
  * o app pede um link assinado, que vale poucos minutos; a regra do bucket só entrega o
- * link a quem é da empresa. Ver ecossistema/supabase/migrations/20261213000000_ecossistema_nota_emissor.sql.
+ * link a quem é da empresa. Ver ecossistema/supabase/migrations/20261215032253_ecossistema_nota_emissor.sql.
  */
 import { db } from "./banco.js";
 

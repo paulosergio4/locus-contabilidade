@@ -1,5 +1,5 @@
 -- =============================================================================
--- Testes do emissor do Lócus Nota (migração 20261213000000_ecossistema_nota_emissor).
+-- Testes do emissor do Lócus Nota (migração 20261215032253_ecossistema_nota_emissor).
 -- Roda depois de ecossistema-nota.sql, no mesmo banco (usa o salão da Mari de lá).
 -- Confere: o que o usuário locus_emissor pode e não pode fazer, que ninguém do app
 -- chega no cofre, e que o PDF da nota só abre para quem é da empresa.
