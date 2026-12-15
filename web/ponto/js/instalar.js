@@ -52,9 +52,18 @@ const aparelho = () => qualAparelho(navigator.userAgent, navigator.maxTouchPoint
 /** Endereço do Ponto, para abrir no Safari. */
 const enderecoDoPonto = () => new URL("./", location.href).href;
 
-/** Botão para pôr nas telas. Some quando o Ponto já está instalado. */
+/**
+ * Está num celular ou tablet? No computador não oferecemos "Instalar no celular".
+ * @param {string} agente navigator.userAgent
+ * @param {number} toques navigator.maxTouchPoints
+ */
+export function ehCelular(agente, toques) {
+  return qualAparelho(agente, toques) !== "outro" || /Android|Mobi|iPhone|iPad|iPod/i.test(agente);
+}
+
+/** Botão para pôr nas telas. Só aparece no celular e some quando o Ponto já está instalado. */
 export function botaoInstalar(classe = "btn ghost") {
-  return jaInstalado()
+  return jaInstalado() || !ehCelular(navigator.userAgent, navigator.maxTouchPoints)
     ? ""
     : html`<button type="button" class="${classe}" data-instalar>Instalar no celular</button>`;
 }

@@ -47,6 +47,7 @@ const erros = [];
 const cenarios = [
   ["dono", ["hoje", "equipe", "espelho", "espelho/x/p1", "ajustes", "conta"]],
   ["funcionario", ["bater", "espelho", "ajustes", "conta"]],
+  ["dono-bate", ["bater", "hoje", "mais", "ajustes"]],
 ];
 for (const [papel, telas] of cenarios) {
   for (const [nome, viewport] of [
@@ -63,7 +64,7 @@ for (const [papel, telas] of cenarios) {
     await pagina.goto(`http://localhost:8766/ponto/?papel=${papel}`);
     await pagina.waitForTimeout(700);
     const abriu = new URL(pagina.url()).hash;
-    const esperada = papel === "funcionario" ? "#/bater" : "#/hoje";
+    const esperada = papel === "dono" ? "#/hoje" : "#/bater";
     if (abriu !== esperada) erros.push(`${papel}/${nome}: abriu em ${abriu}, esperava ${esperada}`);
     for (const tela of telas) {
       await pagina.goto(`http://localhost:8766/ponto/?papel=${papel}#/${tela}`);
@@ -98,6 +99,28 @@ for (const [papel, telas] of cenarios) {
     }
     await pagina.close();
   }
+}
+
+// Entrar no celular (navegador de celular): "Instalar no celular" aparece; no computador, não.
+{
+  const contexto = await navegador.newContext({
+    viewport: { width: 390, height: 844 },
+    userAgent:
+      "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131 Mobile Safari/537.36",
+  });
+  const pagina = await contexto.newPage();
+  pagina.on("pageerror", (e) => erros.push(`entrada no celular: ${e.message}`));
+  await pagina.goto("http://localhost:8766/ponto/?papel=dono");
+  await pagina.waitForTimeout(700);
+  await pagina.evaluate(async () => {
+    const m = await import("/ponto/js/telas/entrada.js");
+    m.mostrarEntrada(async () => {});
+  });
+  await pagina.waitForTimeout(300);
+  if (!(await pagina.locator("[data-instalar]").count()))
+    erros.push("entrada no celular: sem Instalar no celular");
+  await pagina.screenshot({ path: `${saida}/entrada-celular.png` });
+  await contexto.close();
 }
 
 // Trava: abrindo o Ponto sem acabar de entrar, aparece a entrada e as abas ficam escondidas.

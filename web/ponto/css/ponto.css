@@ -223,3 +223,24 @@ fieldset.dias label {
   width: auto;
   margin: 0;
 }
+
+/* Entrar: "Esqueci minha senha" discreto logo abaixo do campo de senha. */
+.login .link.esqueci {
+  width: auto;
+  margin: -4px 0 12px auto;
+  padding: 4px 0;
+  font-size: 13px;
+  text-align: right;
+}
+/* Link dentro de uma frase ("Primeira vez aqui? Criar meu acesso"). */
+.link.em-linha {
+  display: inline;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  color: var(--olive);
+  font-size: inherit;
+}
+.login .primeira-vez {
+  margin-top: 22px;
+}
