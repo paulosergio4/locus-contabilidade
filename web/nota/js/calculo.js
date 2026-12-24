@@ -24,12 +24,31 @@ export const LIMITE_MEI_CENTAVOS = 8_100_000;
  * @typedef {{ situacao: SituacaoNota, valor_centavos: number, pedida_em: string, competencia?: string }} NotaResumo
  */
 
-/** Pacote à venda (igual a ecossistema_privado.nota_pacote_oferta no banco). */
-export const PACOTE = { notas: 10, valor_centavos: 2990 };
+/**
+ * Pacotes à venda (iguais a ecossistema_privado.nota_pacote_oferta no banco).
+ * O "50" é para quem emite mais, como as empresas fora do MEI.
+ */
+export const PACOTES = /** @type {const} */ ({
+  10: { tipo: "10", notas: 10, valor_centavos: 2990 },
+  50: { tipo: "50", notas: 50, valor_centavos: 7990 },
+});
 
-/** Texto do botão de compra: "Comprar 10 notas por R$ 29,90". */
-export function textoComprar() {
-  return `Comprar ${PACOTE.notas} notas por ${reais(PACOTE.valor_centavos)}`;
+/**
+ * Texto do botão de compra: "Comprar 10 notas por R$ 29,90".
+ * @param {"10" | "50"} tipo
+ */
+export function textoComprar(tipo) {
+  const p = PACOTES[tipo];
+  return `Comprar ${p.notas} notas por ${reais(p.valor_centavos)}`;
+}
+
+/**
+ * Pacote que aparece primeiro: o de 50 para empresa fora do MEI, o de 10 para o MEI.
+ * @param {string | null | undefined} plano
+ * @returns {"10" | "50"}
+ */
+export function pacoteSugerido(plano) {
+  return plano === "empresa" ? "50" : "10";
 }
 
 /**

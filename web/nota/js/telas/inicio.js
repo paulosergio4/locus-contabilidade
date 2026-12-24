@@ -1,6 +1,6 @@
 /**
- * Início: o botão grande de emitir, quanto a empresa faturou no mês, quantas notas do
- * plano já foram usadas, o limite do MEI no ano, a próxima guia e as últimas notas
+ * Início: o botão grande de emitir, quanto a empresa faturou no mês, quantas notas ainda
+ * tem no saldo (com a compra de pacote quando acabam), o limite do MEI no ano, a próxima guia e as últimas notas
  * com "emitir de novo" em um toque. Se a empresa ainda não autorizou a Lócus a emitir
  * (procuração), um aviso no topo abre o passo a passo.
  */
@@ -13,12 +13,13 @@ import {
   SITUACOES,
   inicioDoAno,
   inicioDoMes,
-  limiteDoPlano,
-  nomeDoPlano,
+  nivelDoSaldo,
+  notasEmTexto,
   resumo,
   usoDoLimiteMei,
 } from "../calculo.js";
-import { contaId, ehGestor, estado, nomeDaEmpresa } from "../estado.js";
+import { contaId, ehGestor, estado, nomeDaEmpresa, pacoteAguardando } from "../estado.js";
+import { botoesDeCompra, ligarCompra } from "../pacote.js";
 import { abrirAutorizacao, podeEmitir } from "../procuracao.js";
 
 /**
@@ -70,7 +71,9 @@ export async function montar(_ctx) {
   const notasMes = notasAno.filter((n) => n.pedida_em >= inicioDoMes());
   const mes = resumo(notasMes);
   const ano = resumo(notasAno);
-  const limite = limiteDoPlano(estado.assinatura?.plano);
+  const saldo = estado.saldo;
+  const nivel = nivelDoSaldo(saldo);
+  const aguardando = pacoteAguardando();
   /** @type {Pick<NotaGuia, "tipo" | "valor_centavos" | "vencimento" | "situacao"> | undefined} */
   const guia = guias.data?.[0];
   const ultimas = notasAno.filter((n) => n.situacao !== "recusada").slice(0, 3);
@@ -80,16 +83,30 @@ export async function montar(_ctx) {
   const conteudo = html`<h2 class="t">Olá, ${(estado.perfil?.nome ?? "").split(" ")[0]}</h2>
     <p class="s">${nomeDaEmpresa()}</p>
     ${
-      assinatura?.situacao === "teste"
-        ? ano.quantidade === 0
-          ? html`<div class="aviso"><b>Sua primeira nota é grátis</b>Emita para testar. Não pedimos cartão agora.</div>`
-          : html`<div class="aviso"><b>Você já usou a nota grátis</b>Para continuar emitindo, assine o ${nomeDoPlano(assinatura.plano)}: fale com a Lócus pelo WhatsApp.</div>`
+      assinatura?.situacao === "teste" && ano.quantidade === 0 && saldo > 0
+        ? html`<div class="aviso"><b>Sua primeira nota é grátis</b>Emita para testar. Não pedimos cartão agora.</div>`
         : ""
     }
     ${
-      assinatura && ["atrasada", "cancelada"].includes(assinatura.situacao)
-        ? html`<div class="aviso ruim"><b>Assinatura parada</b>Para voltar a emitir, fale com a Lócus pelo WhatsApp.</div>`
+      aguardando
+        ? html`<button type="button" class="aviso opcao" data-pagar="${aguardando.link_pagamento}">
+            <b>Pacote de ${aguardando.notas} notas esperando o pagamento</b>
+            <span>Toque para pagar. As notas entram no saldo assim que o pagamento cair.</span>
+          </button>`
         : ""
+    }
+    ${
+      assinatura?.situacao === "cancelada"
+        ? html`<div class="aviso ruim"><b>Lócus Nota parado</b>Para voltar a emitir, fale com a Lócus pelo WhatsApp.</div>`
+        : nivel === "acabou"
+          ? html`<div class="aviso ruim">
+              <b>${assinatura?.situacao === "teste" ? "Você já usou a nota grátis" : "Suas notas acabaram"}</b>
+              Compre um pacote para continuar emitindo.
+            </div>
+            ${aguardando ? "" : botoesDeCompra(ehGestor(), assinatura?.plano)}`
+          : nivel !== "ok" && assinatura?.situacao !== "teste"
+            ? html`<div class="aviso"><b>${nivel === "ultima" ? "Resta 1 nota" : `Restam ${saldo} notas`}</b>Dá para comprar mais em Conta.</div>`
+            : ""
     }
     ${
       podeEmitir(estado.autorizacao)
@@ -112,8 +129,8 @@ export async function montar(_ctx) {
     }
     <div class="numeros">
       <div><b>${reais(mes.faturado)}</b><span>faturado este mês</span></div>
-      <button type="button" data-ir="notas">
-        <b>${mes.quantidade} de ${limite}</b><span>notas do plano este mês</span>
+      <button type="button" data-ir="conta">
+        <b>${notasEmTexto(saldo)}</b><span>no saldo para emitir</span>
       </button>
     </div>
     ${estado.empresa?.regime === "mei" ? barraMei(ano.faturado) : ""}
@@ -150,6 +167,7 @@ export async function montar(_ctx) {
   return {
     conteudo,
     aoMontar(raiz, sinal) {
+      ligarCompra(raiz, sinal, conta);
       raiz.querySelector("#autorizar")?.addEventListener(
         "click",
         () =>

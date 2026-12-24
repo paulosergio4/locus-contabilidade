@@ -1,10 +1,10 @@
 /**
- * Conta: empresa aberta, plano e nota grátis de teste, dados usados nas notas (o gestor edita),
+ * Conta: empresa aberta, saldo de notas, compra de pacote e pacotes comprados, dados usados nas notas (o gestor edita),
  * autorização para a Lócus emitir (procuração) ou certificado próprio, troca de empresa,
  * ajuda pelo WhatsApp, tema e sair.
  */
 import { CONFIG } from "../../../compartilhado/js/config.js";
-import { dataBR, documentoBR } from "../../../compartilhado/js/formatos.js";
+import { dataBR, documentoBR, reais } from "../../../compartilhado/js/formatos.js";
 import { html } from "../../../compartilhado/js/html.js";
 import {
   abrirFolha,
@@ -16,16 +16,18 @@ import {
 } from "../../../compartilhado/js/ui.js";
 import { campo, lerFormulario, linha, pill, recarregarTela } from "../../../app/js/componentes.js";
 import { db, mensagemDeErro } from "../banco.js";
-import { limiteDoPlano, nomeDoPlano } from "../calculo.js";
+import { notasEmTexto } from "../calculo.js";
 import {
   contaId,
   contasComNota,
   ehGestor,
   estado,
   nomeDaEmpresa,
+  pacoteAguardando,
   planoEmpresa,
   trocarConta,
 } from "../estado.js";
+import { botoesDeCompra, ligarCompra } from "../pacote.js";
 import { nomeDoRegime } from "../receita.js";
 import { SITUACOES_PROCURACAO, abrirAutorizacao } from "../procuracao.js";
 import { cnaeBR, sugerirServico } from "../servicos.js";
@@ -35,6 +37,12 @@ const SITUACAO = {
   ativa: "Ativa",
   atrasada: "Pagamento atrasado",
   cancelada: "Cancelada",
+};
+
+const SITUACAO_PACOTE = {
+  aguardando: "esperando o pagamento",
+  pago: "no saldo",
+  cancelado: "cancelado",
 };
 
 /** Dados da empresa usados nas notas. Só dono ou gerente edita. */
@@ -140,6 +148,7 @@ export async function montar(_ctx) {
   const situacao = estado.autorizacao?.situacao ?? "nao_feita";
   const a = estado.assinatura;
   const e = estado.empresa;
+  const aguardando = pacoteAguardando();
   const contas = contasComNota();
 
   const conteudo = html`<h2 class="t">Conta</h2>
@@ -155,10 +164,29 @@ export async function montar(_ctx) {
     ${linha("Código do serviço", e?.servico_codigo)}
     ${ehGestor() ? html`<button type="button" class="btn ghost" id="editar-dados">Editar dados das notas</button>` : ""}
 
-    <h3 class="sec">Plano</h3>
-    ${linha("Plano", `${nomeDoPlano(a?.plano)} · até ${limiteDoPlano(a?.plano)} notas por mês`)}
-    ${linha("Situação", a ? SITUACAO[a.situacao] : "")}
-    ${a?.situacao === "teste" ? linha("Teste grátis", "a primeira nota") : ""}
+    <h3 class="sec">Notas</h3>
+    ${linha("Saldo", `${notasEmTexto(estado.saldo)} para emitir`)}
+    ${a?.situacao === "cancelada" ? linha("Situação", SITUACAO.cancelada) : ""}
+    ${
+      aguardando
+        ? html`<button type="button" class="btn" data-pagar="${aguardando.link_pagamento}">
+            Pagar o pacote de ${aguardando.notas} notas
+          </button>`
+        : ""
+    }
+    ${botoesDeCompra(ehGestor(), a?.plano)}
+    ${
+      estado.pacotes.length
+        ? html`<div class="lista">
+            ${estado.pacotes.map((p) =>
+              linha(
+                p.origem === "teste" ? "Nota grátis" : `Pacote de ${p.notas} notas`,
+                `${dataBR(p.criado_em)} · ${p.valor_centavos ? reais(p.valor_centavos) : "grátis"} · ${SITUACAO_PACOTE[p.situacao]}`,
+              ),
+            )}
+          </div>`
+        : ""
+    }
 
     <h3 class="sec">Emissão das notas</h3>
     ${linha("Autorização da Lócus", textoDaAutorizacao())}
@@ -210,6 +238,7 @@ export async function montar(_ctx) {
   return {
     conteudo,
     aoMontar(raiz, sinal) {
+      ligarCompra(raiz, sinal, contaId());
       raiz.querySelector("#sair")?.addEventListener("click", () => db().auth.signOut(), { signal: sinal });
       raiz.querySelector("#editar-dados")?.addEventListener("click", abrirDados, { signal: sinal });
       raiz.querySelector("#certificado")?.addEventListener("click", abrirCertificado, { signal: sinal });

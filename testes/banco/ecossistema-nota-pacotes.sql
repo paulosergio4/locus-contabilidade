@@ -148,6 +148,29 @@ select :'pacote' <> :'pacote2' as novo \gset
 \endif
 commit;
 
+-- Pacote de 50 para quem emite mais; tipo que não existe é recusado.
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'P', true);
+select set_config('teste.pintor', :'pintor', true);
+do $$
+declare v ecossistema.nota_pacotes;
+begin
+  v := ecossistema.nota_pedir_pacote(current_setting('teste.pintor')::uuid, '50');
+  if v.notas <> 50 or v.valor_centavos <> 7990 then
+    raise exception 'FALHOU: pacote maior não é de 50 notas por R$ 79,90';
+  end if;
+  if (ecossistema.nota_pedir_pacote(current_setting('teste.pintor')::uuid, '10')).id = v.id then
+    raise exception 'FALHOU: pacote de 10 reaproveitou o de 50';
+  end if;
+  begin
+    perform ecossistema.nota_pedir_pacote(current_setting('teste.pintor')::uuid, '1000');
+    raise exception 'FALHOU: aceitou pacote que não existe';
+  exception when check_violation then null;
+  end;
+end $$;
+commit;
+
 -- Dinheiro devolvido: o pacote sai do saldo.
 begin;
 set local role service_role;

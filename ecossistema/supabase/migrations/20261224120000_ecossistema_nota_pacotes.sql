@@ -2,8 +2,9 @@
 -- Ecossistema · Lócus Nota: pacotes de notas pré-pagos
 --
 -- Antes: planos mensais (MEI com 5 notas, Empresa com 50) e nota extra acima disso.
--- Agora (decisão do Paulo, 24/12/2026): a empresa compra um pacote de 10 notas por
--- R$ 29,90, pago uma vez pelo Asaas. Cada nota pedida usa uma nota do saldo. As notas
+-- Agora (decisão do Paulo, 24/12/2026): a empresa compra um pacote, pago uma vez pelo
+-- Asaas: 10 notas por R$ 29,90 ou, para quem emite mais, 50 notas por R$ 79,90.
+-- Cada nota pedida usa uma nota do saldo. As notas
 -- não vencem: ficam guardadas até serem usadas. A nota grátis de teste vira um pacote
 -- de 1 nota.
 --
@@ -39,13 +40,16 @@ comment on table ecossistema.nota_pacotes is
 -- Cliente da empresa no Asaas (um por conta, criado na primeira compra).
 alter table ecossistema.contas add column asaas_cliente_id text unique;
 
--- O pacote à venda. Mudar preço ou tamanho = nova migração com esta função.
-create or replace function ecossistema_privado.nota_pacote_oferta(out notas int, out valor_centavos bigint)
+-- Pacotes à venda: "10" (10 notas por R$ 29,90) e "50" (50 notas por R$ 79,90).
+-- Mudar preço ou tamanho = nova migração com esta função. Tipo desconhecido = nada.
+create or replace function ecossistema_privado.nota_pacote_oferta(p_tipo text, out notas int, out valor_centavos bigint)
 language sql
 immutable
 set search_path = ''
 as $$
-  select 10, 2990::bigint;
+  select o.notas, o.valor_centavos
+  from (values ('10', 10, 2990::bigint), ('50', 50, 7990::bigint)) as o (tipo, notas, valor_centavos)
+  where o.tipo = p_tipo;
 $$;
 
 -- Saldo de notas de uma conta (sem conferir quem pergunta: uso interno).
@@ -203,10 +207,11 @@ where a.produto = 'nota'
   and not exists (select 1 from ecossistema.nota_pacotes p where p.conta_id = a.conta_id and p.origem = 'teste');
 
 -- ------------------------------------------------------ comprar um pacote -----
--- O dono ou o gerente pede um pacote. Se já existe um esperando pagamento, devolve o mesmo
--- (assim dois toques no botão não geram duas cobranças). Quem cria a cobrança no Asaas é a
--- função nota-pacote-comprar, no servidor, que depois grava o id e o link aqui.
-create or replace function ecossistema.nota_pedir_pacote(p_conta uuid)
+-- O dono ou o gerente pede um pacote ("10" ou "50"). Se já existe um do mesmo tamanho
+-- esperando pagamento, devolve o mesmo (assim dois toques no botão não geram duas cobranças).
+-- Quem cria a cobrança no Asaas é a função nota-pacote-comprar, no servidor, que depois grava
+-- o id e o link aqui.
+create or replace function ecossistema.nota_pedir_pacote(p_conta uuid, p_tipo text default '10')
 returns ecossistema.nota_pacotes
 language plpgsql
 security definer
@@ -225,9 +230,14 @@ begin
   ) then
     raise exception 'O Lócus Nota não está ligado nesta empresa.' using errcode = 'check_violation';
   end if;
+  select * into v_oferta from ecossistema_privado.nota_pacote_oferta(p_tipo);
+  if v_oferta.notas is null then
+    raise exception 'Esse pacote não existe.' using errcode = 'check_violation';
+  end if;
 
   select * into v_pacote from ecossistema.nota_pacotes
   where conta_id = p_conta and origem = 'compra' and situacao = 'aguardando'
+    and notas = v_oferta.notas and valor_centavos = v_oferta.valor_centavos
   order by criado_em desc
   limit 1
   for update;
@@ -235,7 +245,6 @@ begin
     return v_pacote;
   end if;
 
-  select * into v_oferta from ecossistema_privado.nota_pacote_oferta();
   insert into ecossistema.nota_pacotes (conta_id, origem, notas, valor_centavos, situacao, pedido_por)
   values (p_conta, 'compra', v_oferta.notas, v_oferta.valor_centavos, 'aguardando', (select auth.uid()))
   returning * into v_pacote;
@@ -303,11 +312,11 @@ grant all on ecossistema.nota_pacotes to service_role;
 
 revoke execute on function ecossistema.nota_saldo(uuid) from public, anon;
 grant execute on function ecossistema.nota_saldo(uuid) to authenticated, service_role;
-revoke execute on function ecossistema.nota_pedir_pacote(uuid) from public, anon;
-grant execute on function ecossistema.nota_pedir_pacote(uuid) to authenticated, service_role;
+revoke execute on function ecossistema.nota_pedir_pacote(uuid, text) from public, anon;
+grant execute on function ecossistema.nota_pedir_pacote(uuid, text) to authenticated, service_role;
 
 revoke execute on function ecossistema_privado.nota_saldo(uuid) from public, anon, authenticated;
-revoke execute on function ecossistema_privado.nota_pacote_oferta() from public, anon, authenticated;
+revoke execute on function ecossistema_privado.nota_pacote_oferta(text) from public, anon, authenticated;
 revoke execute on function ecossistema.nota_pacote_pago(text, bigint) from public, anon, authenticated;
 revoke execute on function ecossistema.nota_pacote_cancelado(text) from public, anon, authenticated;
 grant usage on schema ecossistema_privado to service_role;

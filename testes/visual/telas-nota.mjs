@@ -136,6 +136,12 @@ for (const [papel, telas] of cenarios) {
       await pagina.click("#ja-autorizei");
       await pagina.waitForTimeout(600);
       await foto(pagina, "autorizar-depois");
+      await pagina.goto(`http://localhost:8767/nota/?papel=mei&saldo=0#/inicio`);
+      await pagina.waitForTimeout(400);
+      await foto(pagina, "saldo-acabou-inicio");
+      await pagina.goto(`http://localhost:8767/nota/?papel=mei&aguardando=1#/conta`);
+      await pagina.waitForTimeout(400);
+      await foto(pagina, "saldo-conta");
       await pagina.goto(`http://localhost:8767/nota/?papel=mei&procuracao=informada#/conta`);
       await pagina.waitForTimeout(600);
       await foto(pagina, "autorizar-conta");

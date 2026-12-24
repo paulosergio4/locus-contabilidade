@@ -20,15 +20,9 @@ import { html, pintar } from "../../../compartilhado/js/html.js";
 import { avisar, comCarregando } from "../../../compartilhado/js/ui.js";
 import { attrs, campo } from "../../../app/js/componentes.js";
 import { db, mensagemDeErro } from "../banco.js";
-import {
-  fraseDaNota,
-  inicioDoMes,
-  limiteDoPlano,
-  nomeDoTipo,
-  pedidoDeNovo,
-  totalDosItens,
-} from "../calculo.js";
-import { contaId, ehGestor, estado, planoEmpresa } from "../estado.js";
+import { fraseDaNota, nivelDoSaldo, nomeDoTipo, pedidoDeNovo, totalDosItens } from "../calculo.js";
+import { carregarSaldo, contaId, ehGestor, estado, planoEmpresa } from "../estado.js";
+import { botoesDeCompra, ligarCompra } from "../pacote.js";
 import { abrirAutorizacao, podeEmitir } from "../procuracao.js";
 import { buscarCnpj } from "../receita.js";
 import { sugerirServico } from "../servicos.js";
@@ -74,7 +68,6 @@ const base = {
   clientes: [],
   /** @type {NotaItemCadastro[]} */
   itens: [],
-  notasNoMes: 0,
   primeira: false,
 };
 
@@ -263,8 +256,7 @@ function telaValor() {
 function telaConferir() {
   const empresa = estado.empresa;
   const codigo = pedido.tipo === "servico" ? codigoDoServico() : null;
-  const limite = limiteDoPlano(estado.assinatura?.plano);
-  const extra = base.notasNoMes >= limite;
+  const nivel = nivelDoSaldo(estado.saldo);
   const nota = { tipo: pedido.tipo, tomador: pedido.tomador, itens: [pedido.item] };
   return html`${progresso()}
     <h2 class="pergunta">Confira e emita</h2>
@@ -273,9 +265,12 @@ function telaConferir() {
       <div class="total">${reais(totalDosItens(nota.itens))}</div>
     </div>
     ${
-      extra
-        ? html`<div class="aviso"><b>Nota extra</b>Você já usou as ${limite} notas do plano este mês. Esta sai normalmente e é cobrada como nota extra.</div>`
-        : ""
+      nivel === "acabou"
+        ? html`<div class="aviso ruim"><b>Suas notas acabaram</b>Compre um pacote para emitir esta nota. O que você preencheu fica guardado.</div>
+          ${botoesDeCompra(ehGestor(), estado.assinatura?.plano)}`
+        : nivel === "ultima"
+          ? html`<div class="aviso"><b>Esta é a última nota do saldo</b>Depois dela, é só comprar outro pacote.</div>`
+          : ""
     }
     <details class="tecnico">
       <summary>O que o app preencheu para você</summary>
@@ -504,6 +499,7 @@ async function emitir() {
     .single();
   if (error) throw error;
   pedido.notaPronta = data.id;
+  estado.saldo -= 1;
 }
 
 /**
@@ -549,24 +545,19 @@ export async function montar(ctx) {
   const conta = contaId();
   // Sem certificado próprio e sem autorizar a Lócus, a nota seria recusada: mostra o passo antes.
   if (!podeEmitir(estado.autorizacao)) return telaAutorizar(conta);
-  const [clientes, itens, mes, nota, total] = await Promise.all([
+  const [clientes, itens, nota, total] = await Promise.all([
     db().from("nota_clientes").select("*").eq("conta_id", conta).order("nome", { ascending: true }),
     db().from("nota_itens").select("*").eq("conta_id", conta).order("descricao", { ascending: true }),
-    db()
-      .from("nota_emitidas")
-      .select("id", { count: "exact", head: true })
-      .eq("conta_id", conta)
-      .neq("situacao", "recusada")
-      .gte("pedida_em", inicioDoMes()),
     ctx.parametro
       ? db().from("nota_emitidas").select("*").eq("id", ctx.parametro).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
     db().from("nota_emitidas").select("id", { count: "exact", head: true }).eq("conta_id", conta),
+    // Saldo de novo ao abrir: pode ter caído um pagamento desde a última tela.
+    carregarSaldo(),
   ]);
-  for (const r of [clientes, itens, mes, nota]) if (r.error) throw r.error;
+  for (const r of [clientes, itens, nota]) if (r.error) throw r.error;
   base.clientes = clientes.data ?? [];
   base.itens = itens.data ?? [];
-  base.notasNoMes = mes.count ?? 0;
   base.primeira = (total.count ?? 0) === 0;
 
   recomecar();
@@ -596,6 +587,7 @@ export async function montar(ctx) {
     conteudo,
     aoMontar(raiz, sinal) {
       ligarFormularios(raiz);
+      ligarCompra(raiz, sinal, conta);
       raiz.addEventListener(
         "click",
         async (e) => {

@@ -2,6 +2,7 @@
 // Usado por testes/visual/telas-nota.mjs e pela demonstração (ferramentas/demo-nota.mjs).
 // ?papel=mei, ?papel=empresa ou ?papel=novo (novo = acabou de criar o acesso e ainda não tem empresa).
 // ?procuracao=nao_feita|informada|confirmada|recusada: situação da autorização para a Lócus emitir.
+// ?saldo=0 (ou outro número): força o saldo de notas; ?aguardando=1: um pacote esperando pagamento.
 // Sem parâmetro na URL, os dois valores também podem vir do localStorage (chaves "demo-papel" e
 // "demo-procuracao"), que a barra da demonstração preenche.
 (function () {
@@ -139,6 +140,45 @@
     nota_certificados: [],
     nota_procuracoes: [{ conta_id: CONTA, situacao: procuracao }],
     nota_emitidas: [],
+    nota_pacotes: [
+      ...(parametros.get("aguardando")
+        ? [
+            {
+              id: "pc3",
+              conta_id: CONTA,
+              origem: "compra",
+              notas: 10,
+              valor_centavos: 2990,
+              situacao: "aguardando",
+              link_pagamento: "https://sandbox.asaas.com/i/exemplo",
+              criado_em: antes(1),
+              pago_em: null,
+            },
+          ]
+        : []),
+      {
+        id: "pc2",
+        conta_id: CONTA,
+        origem: "compra",
+        notas: 10,
+        valor_centavos: 2990,
+        situacao: "pago",
+        link_pagamento: null,
+        criado_em: antes(24 * 10),
+        pago_em: antes(24 * 10),
+      },
+      {
+        id: "pc1",
+        conta_id: CONTA,
+        origem: "teste",
+        notas: 1,
+        valor_centavos: 0,
+        situacao: "pago",
+        link_pagamento: null,
+        criado_em: antes(24 * 30),
+        pago_em: antes(24 * 30),
+      },
+    ],
     nota_guias: [
       {
         id: "g1",
@@ -338,6 +378,17 @@
               data: [{ titular: "LOCUS TECNOLOGIA LTDA (exemplo)", documento: "11444777000161" }],
               error: null,
             };
+          if (nome === "nota_saldo") {
+            if (parametros.get("saldo") !== null)
+              return { data: Number(parametros.get("saldo")), error: null };
+            const pagos = db.nota_pacotes
+              .filter((p) => p.conta_id === args.p_conta && p.situacao === "pago")
+              .reduce((soma, p) => soma + p.notas, 0);
+            const usadas = db.nota_emitidas.filter(
+              (n) => n.conta_id === args.p_conta && n.situacao !== "recusada",
+            ).length;
+            return { data: pagos - usadas, error: null };
+          }
           if (nome === "nota_informar_procuracao") {
             const p = db.nota_procuracoes.find((l) => l.conta_id === args.p_conta);
             if (p && p.situacao !== "confirmada") p.situacao = "informada";

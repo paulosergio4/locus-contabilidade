@@ -4,10 +4,11 @@ import assert from "node:assert/strict";
 import {
   fraseDaNota,
   inicioDoMes,
-  PACOTE,
+  PACOTES,
   linkWhatsApp,
   mensagemDaNota,
   nivelDoSaldo,
+  pacoteSugerido,
   notasEmTexto,
   pedidoDeNovo,
   resumo,
@@ -16,9 +17,13 @@ import {
   usoDoLimiteMei,
 } from "../../web/nota/js/calculo.js";
 
-test("pacote de 10 notas por R$ 29,90 (igual ao banco)", () => {
-  assert.deepEqual(PACOTE, { notas: 10, valor_centavos: 2990 });
-  assert.equal(textoComprar().replace(/\s/g, " "), "Comprar 10 notas por R$ 29,90");
+test("pacotes à venda (iguais ao banco)", () => {
+  assert.deepEqual(PACOTES[10], { tipo: "10", notas: 10, valor_centavos: 2990 });
+  assert.deepEqual(PACOTES[50], { tipo: "50", notas: 50, valor_centavos: 7990 });
+  assert.equal(textoComprar("10").replace(/\s/g, " "), "Comprar 10 notas por R$ 29,90");
+  assert.equal(textoComprar("50").replace(/\s/g, " "), "Comprar 50 notas por R$ 79,90");
+  assert.equal(pacoteSugerido("mei"), "10");
+  assert.equal(pacoteSugerido("empresa"), "50");
 });
 
 test("saldo de notas em palavras e avisos", () => {
