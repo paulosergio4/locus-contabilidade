@@ -6,6 +6,10 @@ mas em esquemas próprios: `ecossistema` (tabelas e funções chamadas pelo app)
 
 - `migrations/`: o banco inteiro, em ordem. Cada arquivo é uma mudança e nunca é editado depois de aplicado.
 - `functions/`: funções no servidor. `ponto-entrar` deixa entrar com CPF e senha (troca o CPF pelo e-mail só no servidor; publicada com "Verify JWT" desligado).
+  `nota-pacote-comprar` (Verify JWT ligado) e `asaas-aviso` (Verify JWT desligado, protegida pelo token do aviso)
+  cuidam da compra de pacotes no Asaas; as regras ficam em `functions/_compartilhado/asaas.js`, testadas em
+  `testes/unidade/nota-asaas.test.js`. Segredos: `ASAAS_CHAVE`, `ASAAS_AMBIENTE` (`sandbox` ou `producao`) e
+  `ASAAS_TOKEN_AVISO`.
 
 Testar antes de aplicar: `npm run test:banco` (aplica escritório e Ecossistema no mesmo banco e testa os dois).
 
@@ -29,6 +33,7 @@ Testar antes de aplicar: `npm run test:banco` (aplica escritório e Ecossistema 
 | `nota_emitidas` | Pedidos e notas emitidas | Membros | Membros pedem; só o servidor muda a situação |
 | `nota_guias` | DAS do MEI e do Simples | Membros | Só o servidor |
 | `nota_certificados` | Titular e validade do certificado A1 | Membros | Só o servidor (o arquivo fica com o emissor) |
+| `nota_pacotes` | Pacotes de notas comprados e a nota grátis | Membros | Só o servidor (o dono pede pela `nota_pedir_pacote`) |
 
 Só o emissor (usuário `locus_emissor`), no esquema `ecossistema_privado`:
 
@@ -46,7 +51,14 @@ PDF e XML ficam no bucket privado `notas` (`<conta>/<nota>.pdf`); quem é da emp
 ## Regras do Lócus Nota no banco
 
 - O app só insere o pedido. O gatilho `nota_preparar` confere a assinatura e o plano, soma o valor dos itens,
-  limpa o CPF/CNPJ do cliente, marca nota extra acima do limite (5 no MEI, 50 no Empresa) e coloca na fila. No teste grátis só passa uma nota (recusada não conta).
+  limpa o CPF/CNPJ do cliente, confere o saldo de notas e coloca na fila. Sem saldo, recusa com o aviso de comprar.
+- Pacotes pré-pagos (`nota_pacotes`): 10 notas por R$ 29,90 ou 50 por R$ 79,90 (`nota_pacote_oferta`), pagos
+  uma vez pelo Asaas. Saldo (`nota_saldo`) = notas dos pacotes pagos − notas pedidas que não foram recusadas.
+  As notas não vencem. Ligar o Nota (`nota_comecar`) dá um pacote de 1 nota grátis, uma vez por empresa.
+- Compra: o app chama a função `nota-pacote-comprar`, que pede o pacote ao banco (`nota_pedir_pacote`, só dono
+  ou gerente; reaproveita o que espera pagamento), cria o cliente e a cobrança no Asaas e devolve o link de pagar.
+  O Asaas avisa a função `asaas-aviso`, que lê a cobrança de novo no Asaas e chama `nota_pacote_pago` (põe as
+  notas no saldo e ativa a assinatura) ou `nota_pacote_cancelado` (vencida, apagada ou devolvida).
 - Nota de produto só no plano Empresa, com CPF/CNPJ do cliente e NCM em cada item.
 - Nota não é alterada nem apagada pelo app. Cancelar é um pedido (`nota_pedir_cancelamento`, só gestor, motivo
   com pelo menos 15 letras); quem cancela é o servidor.

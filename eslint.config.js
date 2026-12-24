@@ -37,8 +37,8 @@ export default [
     languageOptions: { sourceType: "script", globals: globals.browser },
   },
   {
-    // Emissor do Lócus Nota: roda no servidor (Node), fora do navegador.
-    files: ["ecossistema/emissor/**/*.js"],
+    // Emissor do Lócus Nota (Node) e regras das funções do servidor (Deno): fora do navegador.
+    files: ["ecossistema/emissor/**/*.js", "ecossistema/supabase/functions/**/*.js"],
     languageOptions: { ecmaVersion: "latest", sourceType: "module", globals: globals.node },
     rules: {
       "no-unused-vars": ["error", { argsIgnorePattern: "^_", caughtErrorsIgnorePattern: "^_" }],

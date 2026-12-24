@@ -21,6 +21,11 @@ Formato: o que mudou, do mais novo para o mais antigo. Versões seguem `maior.me
   quando o fornecedor da API de notas for escolhido.
 - Lócus Nota MEI passa a ter 5 notas por mês (R$ 29,90), e o teste grátis vira uma nota grátis (migração
   `20261212232751_ecossistema_nota_teste_uma_nota.sql`).
+- Lócus Nota passa a vender **pacotes pré-pagos** em vez de planos mensais (decisão de 24/12/2026): 10 notas por
+  R$ 29,90 ou 50 por R$ 79,90, pagos uma vez pelo Asaas, com notas que não vencem. Saldo no Início, na Conta e
+  no Emitir; sai o limite mensal e a nota extra. Funções `nota-pacote-comprar` e `asaas-aviso` (começam no
+  sandbox do Asaas). Migração `20261224120000_ecossistema_nota_pacotes.sql` (ainda NÃO aplicada). Site com os
+  dois pacotes no lugar dos planos de R$ 29,90 e R$ 49,90 por mês.
 - Emissor do Lócus Nota em `ecossistema/emissor/` (Node.js, biblioteca open-nfse): NFS-e direto no Sistema
   Nacional, sem fornecedor. Fila, reenvio de pendências, conferência de envios sem resposta (nota nunca sai
   em dobro), cancelamento, PDF próprio (DANFSe, NT 008) e cofre do certificado A1 com AES-256-GCM.
