@@ -4,19 +4,33 @@ import assert from "node:assert/strict";
 import {
   fraseDaNota,
   inicioDoMes,
-  limiteDoPlano,
+  PACOTE,
   linkWhatsApp,
   mensagemDaNota,
+  nivelDoSaldo,
+  notasEmTexto,
   pedidoDeNovo,
   resumo,
+  textoComprar,
   totalDosItens,
   usoDoLimiteMei,
 } from "../../web/nota/js/calculo.js";
 
-test("limite de notas por plano (igual ao banco)", () => {
-  assert.equal(limiteDoPlano("mei"), 5);
-  assert.equal(limiteDoPlano("inicial"), 5);
-  assert.equal(limiteDoPlano("empresa"), 50);
+test("pacote de 10 notas por R$ 29,90 (igual ao banco)", () => {
+  assert.deepEqual(PACOTE, { notas: 10, valor_centavos: 2990 });
+  assert.equal(textoComprar().replace(/\s/g, " "), "Comprar 10 notas por R$ 29,90");
+});
+
+test("saldo de notas em palavras e avisos", () => {
+  assert.equal(notasEmTexto(0), "Nenhuma nota");
+  assert.equal(notasEmTexto(-2), "Nenhuma nota");
+  assert.equal(notasEmTexto(1), "1 nota");
+  assert.equal(notasEmTexto(7), "7 notas");
+  assert.equal(nivelDoSaldo(-1), "acabou");
+  assert.equal(nivelDoSaldo(0), "acabou");
+  assert.equal(nivelDoSaldo(1), "ultima");
+  assert.equal(nivelDoSaldo(3), "pouco");
+  assert.equal(nivelDoSaldo(4), "ok");
 });
 
 test("total da nota: quantidade × valor, arredondado em centavos", () => {

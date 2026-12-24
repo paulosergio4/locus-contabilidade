@@ -10,6 +10,7 @@ import { carregarAutorizacao } from "./procuracao.js";
  * @typedef {import("../../tipos").PontoMembro} Membro
  * @typedef {import("../../tipos").NotaAssinatura} NotaAssinatura
  * @typedef {import("../../tipos").NotaEmpresa} NotaEmpresa
+ * @typedef {import("../../tipos").NotaPacote} NotaPacote
  */
 
 export const estado = {
@@ -27,6 +28,11 @@ export const estado = {
   assinatura: null,
   /** @type {NotaEmpresa | null} */
   empresa: null,
+  /** Notas que a empresa ainda pode emitir (pacotes pagos menos notas pedidas). */
+  saldo: 0,
+  /** Pacotes da empresa, do mais novo para o mais velho. */
+  /** @type {NotaPacote[]} */
+  pacotes: [],
   /** Certificado próprio ou procuração para a Lócus emitir (procuracao.js). */
   /** @type {import("./procuracao.js").Autorizacao | null} */
   autorizacao: null,
@@ -89,10 +95,37 @@ export async function carregarEmpresa() {
   const [empresa, autorizacao] = await Promise.all([
     db().from("nota_empresas").select("*").eq("conta_id", id).maybeSingle(),
     carregarAutorizacao(id),
+    carregarSaldo(),
   ]);
   if (empresa.error) throw empresa.error;
   estado.empresa = empresa.data;
   estado.autorizacao = autorizacao;
+}
+
+/** Busca de novo o saldo de notas e os pacotes da empresa aberta. */
+export async function carregarSaldo() {
+  estado.saldo = 0;
+  estado.pacotes = [];
+  if (!estado.conta) return;
+  const id = estado.conta.conta_id;
+  const [saldo, pacotes] = await Promise.all([
+    db().rpc("nota_saldo", { p_conta: id }),
+    db()
+      .from("nota_pacotes")
+      .select("id, conta_id, origem, notas, valor_centavos, situacao, link_pagamento, criado_em, pago_em")
+      .eq("conta_id", id)
+      .order("criado_em", { ascending: false })
+      .limit(20),
+  ]);
+  if (saldo.error) throw saldo.error;
+  if (pacotes.error) throw pacotes.error;
+  estado.saldo = Number(saldo.data) || 0;
+  estado.pacotes = /** @type {NotaPacote[]} */ (pacotes.data ?? []);
+}
+
+/** Pacote comprado que ainda espera o pagamento (para mostrar o link de pagar). */
+export function pacoteAguardando() {
+  return estado.pacotes.find((p) => p.situacao === "aguardando" && p.link_pagamento) ?? null;
 }
 
 /**

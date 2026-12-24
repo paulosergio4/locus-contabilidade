@@ -1,5 +1,5 @@
 /**
- * Contas do Lócus Nota: total da nota, resumo do mês, limite do MEI, plano e textos
+ * Contas do Lócus Nota: total da nota, resumo do mês, limite do MEI, saldo de notas e textos
  * prontos (resumo da nota e mensagem do WhatsApp). Funções puras, sem navegador nem
  * banco, testadas em testes/unidade/nota-calculo.test.js.
  */
@@ -24,20 +24,34 @@ export const LIMITE_MEI_CENTAVOS = 8_100_000;
  * @typedef {{ situacao: SituacaoNota, valor_centavos: number, pedida_em: string, competencia?: string }} NotaResumo
  */
 
-/**
- * Notas por mês incluídas no plano (igual a ecossistema_privado.nota_limite no banco).
- * @param {string | null | undefined} plano
- */
-export function limiteDoPlano(plano) {
-  return plano === "empresa" ? 50 : 5;
+/** Pacote à venda (igual a ecossistema_privado.nota_pacote_oferta no banco). */
+export const PACOTE = { notas: 10, valor_centavos: 2990 };
+
+/** Texto do botão de compra: "Comprar 10 notas por R$ 29,90". */
+export function textoComprar() {
+  return `Comprar ${PACOTE.notas} notas por ${reais(PACOTE.valor_centavos)}`;
 }
 
 /**
- * Nome do plano para mostrar na tela.
- * @param {string | null | undefined} plano
+ * Saldo em palavras: "Nenhuma nota", "1 nota", "7 notas".
+ * @param {number | null | undefined} saldo
  */
-export function nomeDoPlano(plano) {
-  return plano === "empresa" ? "Lócus Nota Empresa" : "Lócus Nota MEI";
+export function notasEmTexto(saldo) {
+  const n = Math.max(0, Number(saldo) || 0);
+  if (n === 0) return "Nenhuma nota";
+  return n === 1 ? "1 nota" : `${n} notas`;
+}
+
+/**
+ * Situação do saldo para os avisos: acabou (0 ou menos), ultima (1), pouco (2 ou 3), ok.
+ * @param {number | null | undefined} saldo
+ * @returns {"acabou" | "ultima" | "pouco" | "ok"}
+ */
+export function nivelDoSaldo(saldo) {
+  const n = Number(saldo) || 0;
+  if (n <= 0) return "acabou";
+  if (n === 1) return "ultima";
+  return n <= 3 ? "pouco" : "ok";
 }
 
 /**

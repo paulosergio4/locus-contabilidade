@@ -207,6 +207,19 @@ export interface NotaAssinatura {
   teste_ate: string | null;
 }
 
+// Espelha ecossistema/supabase/migrations/20261224120000_ecossistema_nota_pacotes.sql.
+export interface NotaPacote {
+  id: string;
+  conta_id: string;
+  origem: "compra" | "teste" | "cortesia";
+  notas: number;
+  valor_centavos: number;
+  situacao: "aguardando" | "pago" | "cancelado";
+  link_pagamento: string | null;
+  criado_em: string;
+  pago_em: string | null;
+}
+
 export interface NotaEmpresa {
   conta_id: string;
   regime: "mei" | "simples" | "outro";
