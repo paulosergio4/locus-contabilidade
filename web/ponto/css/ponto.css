@@ -83,14 +83,19 @@ h3.sec {
 .numeros > * {
   display: grid;
   gap: 2px;
-  padding: 12px;
+  min-width: 0;
+  padding: 12px 10px;
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--card);
   text-align: left;
 }
+/* O número fica numa linha só ("+53 min" não quebra) e diminui em tela estreita. */
 .numeros b {
-  font-size: 26px;
+  overflow: hidden;
+  font-size: clamp(17px, 5.6vw, 26px);
+  white-space: nowrap;
+  text-overflow: clip;
   font-weight: 300;
   color: var(--olive);
 }
@@ -182,6 +187,55 @@ fieldset.dias label {
 .item.dia small.menos {
   color: var(--bad);
 }
+.item.dia .pill {
+  margin-bottom: 2px;
+}
+/* Dia com batida sem par: as horas saem erradas até o ajuste. */
+.item.dia.sem-par {
+  border-color: var(--warn);
+  box-shadow: inset 3px 0 0 var(--warn);
+}
+button.item.dia {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* Escolha do tipo de ajuste e lista de batidas do dia (folha) */
+.opcoes-ajuste {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.opcoes-ajuste .opcao {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 16px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  cursor: pointer;
+}
+.opcoes-ajuste .opcao b {
+  font-size: 16px;
+}
+.opcoes-ajuste .opcao span {
+  font-size: 13px;
+  color: var(--muted);
+}
+#sheet button.item {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+#sheet button.item:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
 .assinado {
   color: var(--good);
   font-weight: 600;
@@ -243,4 +297,18 @@ fieldset.dias label {
 }
 .login .primeira-vez {
   margin-top: 22px;
+}
+
+/* Aviso de dias com batida sem par, acima da lista do espelho */
+.aviso-dia {
+  padding: 12px 14px;
+  margin: 10px 0;
+  border-radius: 14px;
+  border-left: 4px solid var(--warn);
+  background: var(--soft);
+  font-size: 14px;
+}
+.aviso-dia b {
+  display: block;
+  margin-bottom: 2px;
 }

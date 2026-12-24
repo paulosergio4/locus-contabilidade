@@ -1,6 +1,8 @@
 /**
  * Espelho de ponto do mês.
- * - Funcionário: vê os dias do mês, o saldo do banco de horas e assina o espelho.
+ * - Funcionário: vê os dias do mês, o saldo do banco de horas e assina o espelho. Tocando
+ *   num dia, pede ajuste daquele dia ("esqueci de bater" ou "essa batida está errada").
+ * - Dia com batida sem par (número ímpar) fica destacado: os pares saem trocados e as horas erradas.
  * - Dono ou gerente: vê o resumo de todos, abre o espelho de cada um e exporta a
  *   planilha com as horas para a folha.
  * Endereços: #/espelho/AAAA-MM (resumo ou o próprio) e #/espelho/AAAA-MM/<funcionário>.
@@ -11,6 +13,7 @@ import { item, pill, recarregarTela, vazio } from "../../../app/js/componentes.j
 import { db, mensagemDeErro } from "../banco.js";
 import { csvDaFolha, diaBR, duracao, espelhoDoMes, horaBR, horasMinutos } from "../calculo.js";
 import { ehGestor, estado, nomeDaEmpresa } from "../estado.js";
+import { escolherBatidaErrada, pedirAjuste } from "./ajustes.js";
 
 /**
  * @typedef {import("../../../tipos").PontoFuncionario} PontoFuncionario
@@ -120,24 +123,60 @@ function quadro(t) {
 }
 
 /**
- * Lista dos dias. @param {ReturnType<typeof espelhoDoMes>["dias"]} dias
+ * Lista dos dias. Quem vê o próprio espelho toca no dia para pedir ajuste.
+ * @param {ReturnType<typeof espelhoDoMes>["dias"]} dias
+ * @param {boolean} podePedir
  */
-function listaDeDias(dias) {
+function listaDeDias(dias, podePedir) {
   const comAlgo = [...dias].reverse().filter((d) => d.batidas.length || d.previsto);
   if (!comAlgo.length) return vazio("Nada registrado neste mês.");
-  return html`<div class="lista">
+  const semPar = comAlgo.filter((d) => d.semPar).length;
+  return html`${
+    semPar
+      ? html`<div class="aviso-dia">
+          <b>${semPar === 1 ? "1 dia com batida sem par" : `${semPar} dias com batida sem par`}</b>
+          ${
+            podePedir
+              ? "As horas desse dia saem erradas. Toque no dia para incluir o horário que faltou ou tirar a batida a mais."
+              : "As horas desse dia saem erradas. Peça para o funcionário ajustar em Ajustes."
+          }
+        </div>`
+      : ""
+  }
+  <div class="lista">
     ${comAlgo.map((d) => {
       const semana = SEMANA[new Date(`${d.dia}T12:00:00Z`).getUTCDay()];
       const horas = d.batidas.map((b) => `${horaBR(b.marcado_em)}${b.ajuste ? "*" : ""}`).join(" · ");
-      return html`<div class="item dia">
-        <span class="tx"><b>${d.dia.slice(8)}/${d.dia.slice(5, 7)} ${semana}</b><span>${horas || "sem batidas"}</span></span>
-        <span class="vl"
-          >${d.falta ? pill(["Falta", "bad"]) : html`${duracao(d.trabalhado)}${d.saldo ? html`<small class="${d.saldo > 0 ? "mais" : "menos"}">${d.saldo > 0 ? "+" : "-"}${duracao(Math.abs(d.saldo))}</small>` : ""}`}</span
+      const conteudo = html`<span class="tx"
+          ><b>${d.dia.slice(8)}/${d.dia.slice(5, 7)} ${semana}</b><span>${horas || "sem batidas"}</span></span
         >
-      </div>`;
+        <span class="vl"
+          >${d.falta ? pill(["Falta", "bad"]) : d.semPar ? pill(["Sem par", "due"]) : ""}${d.falta ? "" : html`${duracao(d.trabalhado)}${d.saldo ? html`<small class="${d.saldo > 0 ? "mais" : "menos"}">${d.saldo > 0 ? "+" : "-"}${duracao(Math.abs(d.saldo))}</small>` : ""}`}</span
+        >`;
+      return podePedir
+        ? html`<button type="button" class="item dia${d.semPar ? " sem-par" : ""}" data-dia="${d.dia}">${conteudo}</button>`
+        : html`<div class="item dia${d.semPar ? " sem-par" : ""}">${conteudo}</div>`;
     })}
   </div>
   <p class="s">* horário incluído por ajuste aprovado. As batidas originais continuam guardadas.</p>`;
+}
+
+/**
+ * Ajuste de um dia, a partir do espelho.
+ * @param {string} dia AAAA-MM-DD
+ */
+function ajustarDia(dia) {
+  abrirFolha(html`<h3 class="t">Ajustar ${dia.slice(8)}/${dia.slice(5, 7)}</h3>
+    <div class="opcoes-ajuste">
+      <button type="button" class="opcao" id="dia-incluir">
+        <b>Esqueci de bater</b><span>Inclui o horário que faltou neste dia.</span>
+      </button>
+      <button type="button" class="opcao" id="dia-errada">
+        <b>Uma batida está errada</b><span>Tira da conta uma batida a mais ou no horário errado.</span>
+      </button>
+    </div>`);
+  document.getElementById("dia-incluir")?.addEventListener("click", () => pedirAjuste(dia));
+  document.getElementById("dia-errada")?.addEventListener("click", () => escolherBatidaErrada(dia));
 }
 
 /**
@@ -186,10 +225,18 @@ export async function montar(ctx) {
             : html`<p class="s">${mesFechado ? "Ainda não assinado pelo funcionário." : "A assinatura fica liberada quando o mês terminar."}</p>`
       }
       <h3 class="sec">Dias</h3>
-      ${listaDeDias(dias)}`;
+      ${listaDeDias(dias, proprio)}`;
     return {
       conteudo,
       aoMontar(raiz, sinal) {
+        raiz.addEventListener(
+          "click",
+          (e) => {
+            const dia = e.target instanceof Element ? e.target.closest("[data-dia]") : null;
+            if (dia instanceof HTMLElement && dia.dataset.dia) ajustarDia(dia.dataset.dia);
+          },
+          { signal: sinal },
+        );
         raiz.querySelector("#assinar")?.addEventListener(
           "click",
           async (e) => {
