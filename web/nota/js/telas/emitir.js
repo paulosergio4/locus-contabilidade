@@ -309,8 +309,17 @@ function telaConferir() {
         ? html`<label class="marcar"><input type="checkbox" id="guardar-item" ${attrs({ checked: pedido.guardarItem })} /> Guardar "${pedido.item.descricao}" para a próxima</label>`
         : ""
     }
-    <button type="button" class="btn emitir" id="emitir">Emitir nota</button>
-    <p class="erro-form" role="alert" id="erro-emitir"></p>
+    ${
+      estado.emissaoAberta
+        ? html`<button type="button" class="btn emitir" id="emitir">Emitir nota</button>
+            <p class="erro-form" role="alert" id="erro-emitir"></p>`
+        : html`<div class="aviso">
+              <b>Por enquanto, a nota fica só aqui</b>
+              A emissão de verdade abre no lançamento, no começo de 2027. Esta nota não foi enviada ao governo e não vale
+              como nota fiscal. A gente avisa você pelo WhatsApp quando abrir.
+            </div>
+            <button type="button" class="btn" data-ir="inicio">Voltar ao início</button>`
+    }
     ${pedido.refeita_de ? html`<button type="button" class="link" data-acao="mudar">Mudar alguma coisa</button>` : voltar()}`;
 }
 
@@ -548,7 +557,8 @@ function telaAutorizar(conta) {
 export async function montar(ctx) {
   const conta = contaId();
   // Sem certificado próprio e sem autorizar a Lócus, a nota seria recusada: mostra o passo antes.
-  if (!podeEmitir(estado.autorizacao)) return telaAutorizar(conta);
+  // Antes do lançamento ninguém emite de verdade: deixa ver o passo a passo sem esse passo.
+  if (estado.emissaoAberta && !podeEmitir(estado.autorizacao)) return telaAutorizar(conta);
   const [clientes, itens, mes, nota, total] = await Promise.all([
     db().from("nota_clientes").select("*").eq("conta_id", conta).order("nome", { ascending: true }),
     db().from("nota_itens").select("*").eq("conta_id", conta).order("descricao", { ascending: true }),

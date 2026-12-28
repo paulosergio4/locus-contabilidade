@@ -139,6 +139,19 @@ for (const [papel, telas] of cenarios) {
       await pagina.goto(`http://localhost:8767/nota/?papel=mei&procuracao=informada#/conta`);
       await pagina.waitForTimeout(600);
       await foto(pagina, "autorizar-conta");
+      // Pré-lançamento: aviso no Início e, no fim do passo a passo, nada é enviado.
+      await pagina.goto(`http://localhost:8767/nota/?papel=mei&emissao=fechada#/inicio`);
+      await pagina.waitForTimeout(600);
+      if (!/pré-lançamento/.test(await pagina.locator("#view").innerText()))
+        erros.push("pré-lançamento: aviso do Início não apareceu");
+      await foto(pagina, "pre-lancamento-inicio");
+      await pagina.goto(`http://localhost:8767/nota/?papel=mei&emissao=fechada#/emitir/n1`);
+      await pagina.waitForTimeout(600);
+      const conferir = await pagina.locator("#view").innerText();
+      if (!/a nota fica só aqui/.test(conferir))
+        erros.push("pré-lançamento: aviso da conferência não apareceu");
+      if (await pagina.locator("#emitir").count()) erros.push("pré-lançamento: botão Emitir nota apareceu");
+      await foto(pagina, "pre-lancamento-conferir");
     }
     await pagina.close();
   }

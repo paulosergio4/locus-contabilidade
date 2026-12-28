@@ -30,6 +30,11 @@ export const estado = {
   /** Certificado próprio ou procuração para a Lócus emitir (procuracao.js). */
   /** @type {import("./procuracao.js").Autorizacao | null} */
   autorizacao: null,
+  /**
+   * A empresa já pode pedir nota de verdade? Antes do lançamento só a empresa do piloto pode
+   * (chave no banco: ecossistema.nota_lancamento e nota_pode_emitir).
+   */
+  emissaoAberta: false,
 };
 
 const CHAVE_CONTA = "locus-nota-conta";
@@ -83,16 +88,20 @@ export async function carregarEmpresa() {
   estado.assinatura = null;
   estado.empresa = null;
   estado.autorizacao = null;
+  estado.emissaoAberta = false;
   if (!estado.conta) return;
   const id = estado.conta.conta_id;
   estado.assinatura = estado.assinaturas.find((a) => a.conta_id === id) ?? null;
-  const [empresa, autorizacao] = await Promise.all([
+  const [empresa, autorizacao, aberta] = await Promise.all([
     db().from("nota_empresas").select("*").eq("conta_id", id).maybeSingle(),
     carregarAutorizacao(id),
+    db().rpc("nota_pode_emitir", { p_conta: id }),
   ]);
   if (empresa.error) throw empresa.error;
   estado.empresa = empresa.data;
   estado.autorizacao = autorizacao;
+  // Sem resposta do banco, fica fechada: melhor não deixar pedir do que deixar a nota parada.
+  estado.emissaoAberta = !aberta.error && aberta.data === true;
 }
 
 /**

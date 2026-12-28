@@ -2,6 +2,7 @@
 // Usado por testes/visual/telas-nota.mjs e pela demonstração (ferramentas/demo-nota.mjs).
 // ?papel=mei, ?papel=empresa ou ?papel=novo (novo = acabou de criar o acesso e ainda não tem empresa).
 // ?procuracao=nao_feita|informada|confirmada|recusada: situação da autorização para a Lócus emitir.
+// ?emissao=aberta|fechada: chave de lançamento (fechada = pré-lançamento, ninguém emite de verdade).
 // Sem parâmetro na URL, os dois valores também podem vir do localStorage (chaves "demo-papel" e
 // "demo-procuracao"), que a barra da demonstração preenche.
 (function () {
@@ -16,6 +17,7 @@
   };
   const papel = parametros.get("papel") || guardado("papel") || "mei";
   const procuracao = parametros.get("procuracao") || guardado("procuracao") || "confirmada";
+  const emissao = parametros.get("emissao") || guardado("emissao") || "aberta";
   const DONO = "d0000000-0000-0000-0000-000000000001";
   const CONTA = "c0000000-0000-0000-0000-000000000001";
   const id = () => crypto.randomUUID();
@@ -333,6 +335,7 @@
       return {
         from: consulta,
         rpc: async (nome, args) => {
+          if (nome === "nota_pode_emitir") return { data: emissao === "aberta", error: null };
           if (nome === "nota_procuradora")
             return {
               data: [{ titular: "LOCUS TECNOLOGIA LTDA (exemplo)", documento: "11444777000161" }],

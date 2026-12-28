@@ -41,6 +41,15 @@ function barraMei(faturadoNoAno) {
   </div>`;
 }
 
+/** Antes do lançamento: deixa claro que ainda não sai nota de verdade. */
+export function avisoPreLancamento() {
+  return html`<div class="aviso">
+    <b>Lócus Nota em pré-lançamento</b>
+    Você já pode cadastrar clientes e serviços e ver como a nota é feita, passo a passo. A emissão de notas de verdade
+    abre no lançamento, no começo de 2027, e a gente avisa você pelo WhatsApp.
+  </div>`;
+}
+
 /**
  * @param {import("../navegacao.js").Contexto} _ctx
  * @returns {Promise<import("../navegacao.js").Tela>}
@@ -79,8 +88,9 @@ export async function montar(_ctx) {
 
   const conteudo = html`<h2 class="t">Olá, ${(estado.perfil?.nome ?? "").split(" ")[0]}</h2>
     <p class="s">${nomeDaEmpresa()}</p>
+    ${estado.emissaoAberta ? "" : avisoPreLancamento()}
     ${
-      assinatura?.situacao === "teste"
+      estado.emissaoAberta && assinatura?.situacao === "teste"
         ? ano.quantidade === 0
           ? html`<div class="aviso"><b>Sua primeira nota é grátis</b>Emita para testar. Não pedimos cartão agora.</div>`
           : html`<div class="aviso"><b>Você já usou a nota grátis</b>Para continuar emitindo, assine o ${nomeDoPlano(assinatura.plano)}: fale com a Lócus pelo WhatsApp.</div>`
