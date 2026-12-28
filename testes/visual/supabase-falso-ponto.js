@@ -123,7 +123,10 @@
     const dia = `${hoje.slice(0, 8)}${String(d).padStart(2, "0")}`;
     const saida = d % 2 ? "16:00" : "17:00";
     if (d === 3) continue; // um dia de falta
-    for (const h of ["07:00", "11:00", "12:00", saida]) {
+    // Dia 2: bateu duas vezes na entrada (batida sem par), para o aviso e o ajuste "batida errada".
+    for (const h of d === 2
+      ? ["07:00", "07:01", "11:00", "12:00", saida]
+      : ["07:00", "11:00", "12:00", saida]) {
       db.ponto_marcacoes.push({
         id: id(),
         conta_id: CONTA,

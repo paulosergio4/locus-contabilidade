@@ -374,3 +374,75 @@ do $$ begin
   if (select count(*) from ecossistema.contas) <> 1 then raise exception 'FALHOU: RH vê conta de outra empresa'; end if;
 end $$;
 commit;
+
+-- --------------------------------------------------- mudar o cargo no app -----
+select id as func_f from ecossistema.ponto_funcionarios where usuario_id = :'F' \gset
+select id as func_g from ecossistema.ponto_funcionarios where usuario_id = :'G' \gset
+insert into ecossistema.ponto_funcionarios (conta_id, usuario_id, nome, cpf)
+values (:'conta1', :'D', 'Dona', '12312312387')
+returning id as func_d \gset
+
+-- Funcionário não muda cargo de ninguém.
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'F', true);
+select set_config('teste.func_g', :'func_g', true);
+do $$ begin
+  begin
+    perform ecossistema.mudar_cargo(current_setting('teste.func_g')::uuid, 'funcionario');
+    raise exception 'FALHOU: funcionário mudou cargo';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+commit;
+
+-- Dona promove o Fábio a gerente e volta; não muda o próprio cargo nem aceita cargo inventado.
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'D', true);
+select set_config('teste.func_f', :'func_f', true);
+select set_config('teste.func_d', :'func_d', true);
+do $$ begin
+  perform ecossistema.mudar_cargo(current_setting('teste.func_f')::uuid, 'gerente');
+  if (select papel::text from ecossistema.conta_membros where usuario_id = '00000000-0000-0000-0000-0000000000f1') <> 'gerente' then
+    raise exception 'FALHOU: dona não promoveu a gerente';
+  end if;
+  perform ecossistema.mudar_cargo(current_setting('teste.func_f')::uuid, 'funcionario');
+  begin
+    perform ecossistema.mudar_cargo(current_setting('teste.func_d')::uuid, 'rh');
+    raise exception 'FALHOU: dona mudou o próprio cargo';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform ecossistema.mudar_cargo(current_setting('teste.func_f')::uuid, 'dono');
+    raise exception 'FALHOU: aceitou cargo dono';
+  exception when invalid_parameter_value then null;
+  end;
+end $$;
+commit;
+
+-- RH não rebaixa a dona; outra empresa não mexe na equipe.
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'G', true);
+select set_config('teste.func_d', :'func_d', true);
+do $$ begin
+  begin
+    perform ecossistema.mudar_cargo(current_setting('teste.func_d')::uuid, 'funcionario');
+    raise exception 'FALHOU: RH mudou o cargo da dona';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+commit;
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'X', true);
+select set_config('teste.func_f', :'func_f', true);
+do $$ begin
+  begin
+    perform ecossistema.mudar_cargo(current_setting('teste.func_f')::uuid, 'gerente');
+    raise exception 'FALHOU: outra empresa mudou cargo';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+commit;

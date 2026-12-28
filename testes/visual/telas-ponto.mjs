@@ -86,6 +86,29 @@ for (const [papel, telas] of cenarios) {
       if (!/Comprovante de ponto/.test(folha)) erros.push("bater: comprovante não apareceu");
       await pagina.screenshot({ path: `${saida}/funcionario-celular-comprovante.png` });
     }
+    // Espelho: dia com batida sem par → tocar no dia → "Uma batida está errada" → escolher → pedir.
+    if (papel === "funcionario" && nome === "celular") {
+      await pagina.goto(`http://localhost:8766/ponto/?papel=${papel}#/espelho`);
+      await pagina.reload(); // fecha o comprovante que ficou aberto
+      await pagina.waitForTimeout(800);
+      if (!(await pagina.locator(".item.dia.sem-par").count()))
+        erros.push("espelho: dia sem par não apareceu");
+      await pagina.screenshot({ path: `${saida}/funcionario-espelho-sem-par.png`, fullPage: true });
+      await pagina.click(".item.dia.sem-par");
+      await pagina.waitForTimeout(300);
+      await pagina.click("#dia-errada");
+      await pagina.waitForTimeout(500);
+      const lista = await pagina.locator("#sheet [data-batida]").count();
+      if (lista !== 5) erros.push(`batida errada: esperava 5 batidas no dia, veio ${lista}`);
+      await pagina.screenshot({ path: `${saida}/funcionario-batida-errada.png` });
+      await pagina.locator("#sheet [data-batida]").nth(1).click();
+      await pagina.waitForTimeout(300);
+      await pagina.fill('#form-errada [name="motivo"]', "Bati duas vezes sem querer");
+      await pagina.click('#form-errada button[type="submit"]');
+      await pagina.waitForTimeout(500);
+      if (!/Pedido enviado/.test(await pagina.locator("#toast").innerText()))
+        erros.push("batida errada: pedido não foi enviado");
+    }
     // Telas de entrada (quem ainda não tem empresa e quem ainda não entrou).
     if (papel === "dono" && nome === "celular") {
       for (const funcao of ["mostrarBoasVindas", "mostrarEntrada"]) {
