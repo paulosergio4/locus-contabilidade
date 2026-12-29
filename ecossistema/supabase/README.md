@@ -29,6 +29,8 @@ Testar antes de aplicar: `npm run test:banco` (aplica escritório e Ecossistema 
 | `nota_emitidas` | Pedidos e notas emitidas | Membros | Membros pedem; só o servidor muda a situação |
 | `nota_guias` | DAS do MEI e do Simples | Membros | Só o servidor |
 | `nota_certificados` | Titular e validade do certificado A1 | Membros | Só o servidor (o arquivo fica com o emissor) |
+| `nota_pacotes` | Pacotes de notas pagos (10 ou 50 notas) | Membros | Só a Lócus (`nota_creditar_pacote`) |
+| `nota_lancamento` | Linha única: a emissão está aberta para todos? | Todos | Só o painel do Supabase |
 
 Só o emissor (usuário `locus_emissor`), no esquema `ecossistema_privado`:
 
@@ -38,6 +40,7 @@ Só o emissor (usuário `locus_emissor`), no esquema `ecossistema_privado`:
 | `nota_dps_numero`         | Último número da DPS por CNPJ e série (`nota_proximo_dps`, atômica)            |
 | `nota_pendentes`          | Envios que falharam por rede ou governo, para reenviar                         |
 | `nota_empresa_tributos`   | Alíquota do ISS e percentual do Simples (ME/EPP), conferidos pela Lócus        |
+| `nota_testadores`         | Empresas do piloto, que emitem antes do lançamento (só o painel mexe)          |
 
 PDF e XML ficam no bucket privado `notas` (`<conta>/<nota>.pdf`); quem é da empresa baixa por link assinado.
 
@@ -45,12 +48,31 @@ PDF e XML ficam no bucket privado `notas` (`<conta>/<nota>.pdf`); quem é da emp
 
 ## Regras do Lócus Nota no banco
 
-- O app só insere o pedido. O gatilho `nota_preparar` confere a assinatura e o plano, soma o valor dos itens,
-  limpa o CPF/CNPJ do cliente, marca nota extra acima do limite (5 no MEI, 50 no Empresa) e coloca na fila. No teste grátis só passa uma nota (recusada não conta).
+- O app só insere o pedido. O gatilho `nota_a_conferir_lancamento` recusa o pedido antes do lançamento (menos para
+  as empresas do piloto). Depois o gatilho `nota_preparar` confere a assinatura, soma o valor dos itens, limpa o
+  CPF/CNPJ do cliente, confere o saldo e coloca na fila.
+- **Cobrança por pacotes** (sem mensalidade, as notas não vencem): saldo = 1 nota grátis + notas dos pacotes pagos −
+  notas pedidas que não foram recusadas (`nota_saldo`). Nota recusada não gasta; cancelada gasta. Sem saldo, o pedido
+  é recusado com "Suas notas acabaram". A coluna `extra` e a função `nota_limite` ficaram sem uso.
+- O plano diz o tipo de empresa: `mei` (só nota de serviço) ou `empresa` (Simples, também nota de produto).
 - Nota de produto só no plano Empresa, com CPF/CNPJ do cliente e NCM em cada item.
 - Nota não é alterada nem apagada pelo app. Cancelar é um pedido (`nota_pedir_cancelamento`, só gestor, motivo
   com pelo menos 15 letras); quem cancela é o servidor.
 - `nota_comecar` liga o Nota numa empresa (nova ou que já usa o Ponto) com uma nota grátis de teste e plano pelo regime.
+
+## Comandos da Lócus no SQL Editor (Lócus Nota)
+
+```sql
+-- Registrar um pacote pago (10 notas por R$ 29,90 ou 50 por R$ 79,90). O id da empresa está em ecossistema.contas.
+select ecossistema_privado.nota_creditar_pacote('<id da empresa>', 10, 2990, 'pix 29/12/2026');
+
+-- Colocar uma empresa no piloto (emite antes do lançamento) e tirar.
+insert into ecossistema_privado.nota_testadores (conta_id) values ('<id da empresa>');
+delete from ecossistema_privado.nota_testadores where conta_id = '<id da empresa>';
+
+-- Lançamento: abrir a emissão para todo mundo (só depois do teste na produção restrita e com o emissor rodando).
+update ecossistema.nota_lancamento set emissao_aberta = true, atualizado_em = now();
+```
 
 ## Regras da Portaria 671 já no banco
 
