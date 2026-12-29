@@ -366,3 +366,26 @@ label.marcar {
 .pacote small {
   color: var(--muted);
 }
+
+/* -----------------------------------------------------------------------------
+   Sem barra de rolagem aparente (pedido do Paulo, 29/12/2026).
+   A entrada usava uma coluna fixa de 460px com rolagem própria, e a barra aparecia
+   no meio da janela. Agora a entrada ocupa a tela toda (o conteúdo segue numa coluna
+   de 460px no centro) e as barras ficam escondidas. A rolagem continua igual: dedo,
+   roda do mouse, teclado e leitor de tela.
+   ----------------------------------------------------------------------------- */
+.login {
+  max-width: none;
+  padding-left: max(26px, calc((100% - 460px) / 2 + 26px));
+  padding-right: max(26px, calc((100% - 460px) / 2 + 26px));
+}
+html,
+.login,
+.sheet {
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar,
+.login::-webkit-scrollbar,
+.sheet::-webkit-scrollbar {
+  display: none;
+}

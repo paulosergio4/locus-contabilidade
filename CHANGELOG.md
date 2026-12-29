@@ -4,6 +4,8 @@ Formato: o que mudou, do mais novo para o mais antigo. Versões seguem `maior.me
 
 ## Em andamento · Ecossistema Lócus
 
+- Lócus Nota: a entrada ocupa a tela toda e as barras de rolagem ficam escondidas (a barra aparecia no meio da janela
+  em telas pequenas). A rolagem continua igual. `VERSAO` do service worker passou para `locus-nota-v6`.
 - Banco do Ecossistema em `ecossistema/supabase/` (esquemas próprios no mesmo projeto Supabase): contas, membros e assinaturas,
   com cadastro da empresa pela própria pessoa (`criar_conta`) e 30 dias de teste.
 - Lócus Ponto no banco: configuração, escalas, funcionários, batidas com NSR e hash encadeado que nunca mudam,
