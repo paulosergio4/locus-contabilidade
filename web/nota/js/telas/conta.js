@@ -1,5 +1,5 @@
 /**
- * Conta: empresa aberta, plano e nota grátis de teste, dados usados nas notas (o gestor edita),
+ * Conta: empresa aberta, saldo de notas (e comprar mais), dados usados nas notas (o gestor edita),
  * autorização para a Lócus emitir (procuração) ou certificado próprio, troca de empresa,
  * ajuda pelo WhatsApp, tema e sair.
  */
@@ -16,7 +16,7 @@ import {
 } from "../../../compartilhado/js/ui.js";
 import { campo, lerFormulario, linha, pill, recarregarTela } from "../../../app/js/componentes.js";
 import { db, mensagemDeErro } from "../banco.js";
-import { limiteDoPlano, nomeDoPlano } from "../calculo.js";
+import { nomeDoPlano, textoDoSaldo } from "../calculo.js";
 import {
   contaId,
   contasComNota,
@@ -26,12 +26,13 @@ import {
   planoEmpresa,
   trocarConta,
 } from "../estado.js";
+import { abrirPacotes } from "../pacotes.js";
 import { nomeDoRegime } from "../receita.js";
 import { SITUACOES_PROCURACAO, abrirAutorizacao } from "../procuracao.js";
 import { cnaeBR, sugerirServico } from "../servicos.js";
 
 const SITUACAO = {
-  teste: "Teste grátis",
+  teste: "Usando a nota grátis",
   ativa: "Ativa",
   atrasada: "Pagamento atrasado",
   cancelada: "Cancelada",
@@ -155,10 +156,11 @@ export async function montar(_ctx) {
     ${linha("Código do serviço", e?.servico_codigo)}
     ${ehGestor() ? html`<button type="button" class="btn ghost" id="editar-dados">Editar dados das notas</button>` : ""}
 
-    <h3 class="sec">Plano</h3>
-    ${linha("Plano", `${nomeDoPlano(a?.plano)} · até ${limiteDoPlano(a?.plano)} notas por mês`)}
+    <h3 class="sec">Notas</h3>
+    ${linha("Saldo", textoDoSaldo(estado.saldo))}
+    ${linha("Tipo", nomeDoPlano(a?.plano))}
     ${linha("Situação", a ? SITUACAO[a.situacao] : "")}
-    ${a?.situacao === "teste" ? linha("Teste grátis", "a primeira nota") : ""}
+    <button type="button" class="btn ghost" id="comprar">Comprar notas</button>
 
     <h3 class="sec">Emissão das notas</h3>
     ${linha("Autorização da Lócus", textoDaAutorizacao())}
@@ -212,6 +214,7 @@ export async function montar(_ctx) {
     aoMontar(raiz, sinal) {
       raiz.querySelector("#sair")?.addEventListener("click", () => db().auth.signOut(), { signal: sinal });
       raiz.querySelector("#editar-dados")?.addEventListener("click", abrirDados, { signal: sinal });
+      raiz.querySelector("#comprar")?.addEventListener("click", abrirPacotes, { signal: sinal });
       raiz.querySelector("#certificado")?.addEventListener("click", abrirCertificado, { signal: sinal });
       raiz.querySelector("#autorizar")?.addEventListener(
         "click",

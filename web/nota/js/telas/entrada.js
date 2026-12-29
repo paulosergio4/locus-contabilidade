@@ -323,7 +323,8 @@ function mostrarConfirmacao(aoEntrar, cnpj, dados, contaExistente) {
         <p class="s">Regime: <b>${nomeDoRegime(dados.regime)}</b></p>
       </div>
       <p class="s">
-        ${dados.regime === "mei" ? "A primeira nota é grátis. Depois, plano Lócus Nota MEI: R$ 29,90 por mês, até 5 notas por mês." : "A primeira nota é grátis. Depois, plano Lócus Nota Empresa: R$ 49,90 por mês, até 50 notas por mês."}
+        A primeira nota é grátis. Depois, sem mensalidade: pacote de 10 notas por R$ 29,90 ou de 50 notas por R$ 79,90.
+        As notas não vencem.
       </p>
       <button type="button" class="btn" id="comecar">Está certo, começar</button>
       <p class="erro-form" role="alert" id="erro-comecar"></p>

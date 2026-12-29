@@ -105,12 +105,15 @@ do $$ declare v_conta uuid := (select id from ecossistema.contas limit 1); begin
   end;
 end $$;
 
--- Teste grátis = uma nota só. A segunda é recusada até assinar.
+-- Saldo: a primeira nota é grátis. A segunda é recusada até comprar um pacote.
 do $$ begin
+  if ecossistema.nota_saldo((select id from ecossistema.contas limit 1)) <> 0 then
+    raise exception 'FALHOU: saldo depois da nota grátis não é zero';
+  end if;
   begin
     insert into ecossistema.nota_emitidas (conta_id, itens)
     values ((select id from ecossistema.contas limit 1), '[{"descricao": "Corte", "quantidade": 1, "valor_unitario_centavos": 5000}]');
-    raise exception 'FALHOU: emitiu a segunda nota no teste';
+    raise exception 'FALHOU: emitiu a segunda nota sem saldo';
   exception when check_violation then null;
   end;
 end $$;
@@ -141,23 +144,47 @@ set local role service_role;
 update ecossistema.nota_emitidas set situacao = 'autorizada', numero = '1', autorizada_em = now() where id = :'nota1';
 insert into ecossistema.nota_guias (conta_id, tipo, competencia, valor_centavos, vencimento)
 values (:'salao', 'das_mei', '2026-12-01', 8105, '2027-01-20');
-update ecossistema.assinaturas set situacao = 'ativa' where conta_id = :'salao' and produto = 'nota';
+select ecossistema_privado.nota_creditar_pacote(:'salao', 10, 2990, 'pix (teste)');
+do $$ begin
+  if (select situacao from ecossistema.assinaturas where produto = 'nota'
+      and conta_id = (select conta_id from ecossistema.nota_pacotes limit 1)) <> 'ativa' then
+    raise exception 'FALHOU: comprar pacote não tirou a empresa do teste';
+  end if;
+end $$;
 commit;
 
--- ------------------------------------- MEI assinou: 5 notas no mês, depois extra -----
+-- ------------------------- MEI comprou 10 notas: o saldo desce a cada pedido -----
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'M', true);
-insert into ecossistema.nota_emitidas (conta_id, itens)
-select :'salao', '[{"descricao": "Corte", "quantidade": 1, "valor_unitario_centavos": 5000}]'
-from generate_series(1, 4);
 do $$ begin
-  if exists (select 1 from ecossistema.nota_emitidas where extra) then raise exception 'FALHOU: nota extra antes do limite'; end if;
+  if ecossistema.nota_saldo((select id from ecossistema.contas limit 1)) <> 10 then
+    raise exception 'FALHOU: saldo depois do pacote não é 10';
+  end if;
+  if (select count(*) from ecossistema.nota_pacotes) <> 1 then raise exception 'FALHOU: dona não vê o pacote'; end if;
+end $$;
+-- O app não registra pacote (só a Lócus, depois do pagamento).
+do $$ begin
+  begin
+    insert into ecossistema.nota_pacotes (conta_id, notas, valor_centavos)
+    values ((select id from ecossistema.contas limit 1), 1000, 0);
+    raise exception 'FALHOU: app registrou pacote';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform ecossistema_privado.nota_creditar_pacote((select id from ecossistema.contas limit 1), 1000, 0, 'x');
+    raise exception 'FALHOU: app creditou pacote';
+  exception when insufficient_privilege then null;
+  end;
 end $$;
 insert into ecossistema.nota_emitidas (conta_id, itens)
-values (:'salao', '[{"descricao": "Corte", "quantidade": 1, "valor_unitario_centavos": 5000}]');
+select :'salao', '[{"descricao": "Corte", "quantidade": 1, "valor_unitario_centavos": 5000}]'
+from generate_series(1, 5);
 do $$ begin
-  if (select count(*) from ecossistema.nota_emitidas where extra) <> 1 then raise exception 'FALHOU: 6ª nota não virou extra'; end if;
+  if ecossistema.nota_saldo((select id from ecossistema.contas limit 1)) <> 5 then
+    raise exception 'FALHOU: saldo não desceu para 5';
+  end if;
+  if exists (select 1 from ecossistema.nota_emitidas where extra) then raise exception 'FALHOU: nota marcada como extra'; end if;
 end $$;
 commit;
 

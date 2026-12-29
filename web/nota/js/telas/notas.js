@@ -56,7 +56,6 @@ function abrirNota(n) {
     ${linha("Valor", reais(n.valor_centavos))}
     ${linha("Pedida em", dataHoraBR(n.pedida_em))}
     ${n.autorizada_em ? linha("Emitida em", dataHoraBR(n.autorizada_em)) : ""}
-    ${n.extra ? linha("Cobrança", "Nota extra (acima do plano)") : ""}
     ${n.motivo_cancelamento ? linha("Motivo do cancelamento", n.motivo_cancelamento) : ""}
     <div class="acoes-nota">
       ${comArquivo && n.link_pdf ? html`<button type="button" class="btn" data-arquivo="pdf">Baixar PDF</button>` : ""}

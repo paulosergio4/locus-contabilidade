@@ -25,19 +25,39 @@ export const LIMITE_MEI_CENTAVOS = 8_100_000;
  */
 
 /**
- * Notas por mês incluídas no plano (igual a ecossistema_privado.nota_limite no banco).
- * @param {string | null | undefined} plano
+ * Pacotes de notas (como no site): sem mensalidade, as notas não vencem e a primeira é grátis.
+ * O saldo de verdade vem do banco (ecossistema.nota_saldo).
  */
-export function limiteDoPlano(plano) {
-  return plano === "empresa" ? 50 : 5;
+export const PACOTES = Object.freeze([
+  { notas: 10, valor_centavos: 2990 },
+  { notas: 50, valor_centavos: 7990 },
+]);
+
+/**
+ * Saldo em palavras: "1 nota", "7 notas", "nenhuma nota".
+ * @param {number} saldo
+ */
+export function textoDoSaldo(saldo) {
+  if (saldo <= 0) return "nenhuma nota";
+  return saldo === 1 ? "1 nota" : `${saldo} notas`;
 }
 
 /**
- * Nome do plano para mostrar na tela.
+ * Mensagem pronta para pedir um pacote à Lócus pelo WhatsApp.
+ * @param {{ notas: number, valor_centavos: number }} pacote
+ * @param {string} empresa
+ */
+export function mensagemDoPacote(pacote, empresa) {
+  const valor = (pacote.valor_centavos / 100).toFixed(2).replace(".", ",");
+  return `Olá! Quero comprar o pacote de ${pacote.notas} notas do Lócus Nota (R$ ${valor}) para ${empresa}.`;
+}
+
+/**
+ * Tipo de empresa no Nota: o plano "empresa" (Simples) emite também nota de produto.
  * @param {string | null | undefined} plano
  */
 export function nomeDoPlano(plano) {
-  return plano === "empresa" ? "Lócus Nota Empresa" : "Lócus Nota MEI";
+  return plano === "empresa" ? "Empresa (serviço e produto)" : "MEI (nota de serviço)";
 }
 
 /**

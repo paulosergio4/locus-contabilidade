@@ -152,6 +152,21 @@ for (const [papel, telas] of cenarios) {
         erros.push("pré-lançamento: aviso da conferência não apareceu");
       if (await pagina.locator("#emitir").count()) erros.push("pré-lançamento: botão Emitir nota apareceu");
       await foto(pagina, "pre-lancamento-conferir");
+      // Pacotes: saldo no Início, folha de compra e conferência sem saldo.
+      await pagina.goto(`http://localhost:8767/nota/?papel=mei&saldo=0#/inicio`);
+      await pagina.waitForTimeout(600);
+      if (!/Suas notas acabaram/.test(await pagina.locator("#view").innerText()))
+        erros.push("pacotes: aviso de saldo zerado não apareceu");
+      await pagina.click('.aviso[data-acao="pacotes"]');
+      await pagina.waitForTimeout(400);
+      const folhaPacotes = await pagina.locator("#sheet").innerText();
+      if (!/10 notas/.test(folhaPacotes) || !/R\$ 79,90/.test(folhaPacotes))
+        erros.push("pacotes: folha sem os pacotes");
+      await pagina.screenshot({ path: `${saida}/pacotes.png` });
+      await pagina.goto(`http://localhost:8767/nota/?papel=mei&saldo=0#/emitir/n1`);
+      await pagina.waitForTimeout(600);
+      if (await pagina.locator("#emitir").count()) erros.push("pacotes: Emitir nota apareceu sem saldo");
+      await foto(pagina, "pacotes-sem-saldo");
     }
     await pagina.close();
   }

@@ -1,6 +1,6 @@
 /**
- * Início: o botão grande de emitir, quanto a empresa faturou no mês, quantas notas do
- * plano já foram usadas, o limite do MEI no ano, a próxima guia e as últimas notas
+ * Início: o botão grande de emitir, quanto a empresa faturou no mês, o saldo de notas
+ * (com o atalho para comprar mais), o limite do MEI no ano, a próxima guia e as últimas notas
  * com "emitir de novo" em um toque. Se a empresa ainda não autorizou a Lócus a emitir
  * (procuração), um aviso no topo abre o passo a passo.
  */
@@ -9,16 +9,9 @@ import { dataBR, reais } from "../../../compartilhado/js/formatos.js";
 import { html } from "../../../compartilhado/js/html.js";
 import { item, pill, vazio } from "../../../app/js/componentes.js";
 import { db } from "../banco.js";
-import {
-  SITUACOES,
-  inicioDoAno,
-  inicioDoMes,
-  limiteDoPlano,
-  nomeDoPlano,
-  resumo,
-  usoDoLimiteMei,
-} from "../calculo.js";
+import { SITUACOES, inicioDoAno, inicioDoMes, textoDoSaldo, resumo, usoDoLimiteMei } from "../calculo.js";
 import { contaId, ehGestor, estado, nomeDaEmpresa } from "../estado.js";
+import { abrirPacotes } from "../pacotes.js";
 import { abrirAutorizacao, podeEmitir } from "../procuracao.js";
 
 /**
@@ -79,7 +72,6 @@ export async function montar(_ctx) {
   const notasMes = notasAno.filter((n) => n.pedida_em >= inicioDoMes());
   const mes = resumo(notasMes);
   const ano = resumo(notasAno);
-  const limite = limiteDoPlano(estado.assinatura?.plano);
   /** @type {Pick<NotaGuia, "tipo" | "valor_centavos" | "vencimento" | "situacao"> | undefined} */
   const guia = guias.data?.[0];
   const ultimas = notasAno.filter((n) => n.situacao !== "recusada").slice(0, 3);
@@ -90,11 +82,15 @@ export async function montar(_ctx) {
     <p class="s">${nomeDaEmpresa()}</p>
     ${estado.emissaoAberta ? "" : avisoPreLancamento()}
     ${
-      estado.emissaoAberta && assinatura?.situacao === "teste"
-        ? ano.quantidade === 0
-          ? html`<div class="aviso"><b>Sua primeira nota é grátis</b>Emita para testar. Não pedimos cartão agora.</div>`
-          : html`<div class="aviso"><b>Você já usou a nota grátis</b>Para continuar emitindo, assine o ${nomeDoPlano(assinatura.plano)}: fale com a Lócus pelo WhatsApp.</div>`
-        : ""
+      !estado.emissaoAberta
+        ? ""
+        : estado.saldo <= 0
+          ? html`<button type="button" class="aviso ruim opcao" data-acao="pacotes">
+              <b>Suas notas acabaram</b><span>Toque para comprar um pacote. As notas não vencem.</span>
+            </button>`
+          : ano.quantidade === 0
+            ? html`<div class="aviso"><b>Sua primeira nota é grátis</b>Emita para testar. Não pedimos cartão agora.</div>`
+            : ""
     }
     ${
       assinatura && ["atrasada", "cancelada"].includes(assinatura.situacao)
@@ -122,8 +118,8 @@ export async function montar(_ctx) {
     }
     <div class="numeros">
       <div><b>${reais(mes.faturado)}</b><span>faturado este mês</span></div>
-      <button type="button" data-ir="notas">
-        <b>${mes.quantidade} de ${limite}</b><span>notas do plano este mês</span>
+      <button type="button" data-acao="pacotes">
+        <b>${textoDoSaldo(estado.saldo)}</b><span>no saldo · comprar mais</span>
       </button>
     </div>
     ${estado.empresa?.regime === "mei" ? barraMei(ano.faturado) : ""}
@@ -160,6 +156,8 @@ export async function montar(_ctx) {
   return {
     conteudo,
     aoMontar(raiz, sinal) {
+      for (const b of raiz.querySelectorAll('[data-acao="pacotes"]'))
+        b.addEventListener("click", abrirPacotes, { signal: sinal });
       raiz.querySelector("#autorizar")?.addEventListener(
         "click",
         () =>

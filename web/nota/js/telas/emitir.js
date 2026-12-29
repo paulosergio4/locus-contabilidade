@@ -20,15 +20,9 @@ import { html, pintar } from "../../../compartilhado/js/html.js";
 import { avisar, comCarregando } from "../../../compartilhado/js/ui.js";
 import { attrs, campo } from "../../../app/js/componentes.js";
 import { db, mensagemDeErro } from "../banco.js";
-import {
-  fraseDaNota,
-  inicioDoMes,
-  limiteDoPlano,
-  nomeDoTipo,
-  pedidoDeNovo,
-  totalDosItens,
-} from "../calculo.js";
-import { contaId, ehGestor, estado, planoEmpresa } from "../estado.js";
+import { fraseDaNota, nomeDoTipo, pedidoDeNovo, totalDosItens } from "../calculo.js";
+import { carregarSaldo, contaId, ehGestor, estado, planoEmpresa } from "../estado.js";
+import { abrirPacotes } from "../pacotes.js";
 import { abrirAutorizacao, podeEmitir } from "../procuracao.js";
 import { buscarCnpj } from "../receita.js";
 import { sugerirServico } from "../servicos.js";
@@ -74,7 +68,6 @@ const base = {
   clientes: [],
   /** @type {NotaItemCadastro[]} */
   itens: [],
-  notasNoMes: 0,
   primeira: false,
 };
 
@@ -263,8 +256,6 @@ function telaValor() {
 function telaConferir() {
   const empresa = estado.empresa;
   const codigo = pedido.tipo === "servico" ? codigoDoServico() : null;
-  const limite = limiteDoPlano(estado.assinatura?.plano);
-  const extra = base.notasNoMes >= limite;
   const nota = { tipo: pedido.tipo, tomador: pedido.tomador, itens: [pedido.item] };
   return html`${progresso()}
     <h2 class="pergunta">Confira e emita</h2>
@@ -272,11 +263,6 @@ function telaConferir() {
       <p class="frase">${fraseDaNota(nota)}</p>
       <div class="total">${reais(totalDosItens(nota.itens))}</div>
     </div>
-    ${
-      extra
-        ? html`<div class="aviso"><b>Nota extra</b>Você já usou as ${limite} notas do plano este mês. Esta sai normalmente e é cobrada como nota extra.</div>`
-        : ""
-    }
     <details class="tecnico">
       <summary>O que o app preencheu para você</summary>
       <p>Tipo: ${nomeDoTipo(pedido.tipo)}${pedido.tipo === "servico" ? " eletrônica (padrão nacional)" : " eletrônica (NF-e)"}</p>
@@ -310,10 +296,16 @@ function telaConferir() {
         : ""
     }
     ${
-      estado.emissaoAberta
-        ? html`<button type="button" class="btn emitir" id="emitir">Emitir nota</button>
+      estado.emissaoAberta && estado.saldo <= 0
+        ? html`<div class="aviso ruim">
+              <b>Suas notas acabaram</b>
+              Compre um pacote para emitir esta nota. Ela fica guardada aqui enquanto isso.
+            </div>
+            <button type="button" class="btn" data-acao="pacotes">Comprar notas</button>`
+        : estado.emissaoAberta
+          ? html`<button type="button" class="btn emitir" id="emitir">Emitir nota</button>
             <p class="erro-form" role="alert" id="erro-emitir"></p>`
-        : html`<div class="aviso">
+          : html`<div class="aviso">
               <b>Por enquanto, a nota fica só aqui</b>
               A emissão de verdade abre no lançamento, no começo de 2027. Esta nota não foi enviada ao governo e não vale
               como nota fiscal. A gente avisa você pelo WhatsApp quando abrir.
@@ -513,6 +505,7 @@ async function emitir() {
     .single();
   if (error) throw error;
   pedido.notaPronta = data.id;
+  await carregarSaldo();
 }
 
 /**
@@ -559,24 +552,17 @@ export async function montar(ctx) {
   // Sem certificado próprio e sem autorizar a Lócus, a nota seria recusada: mostra o passo antes.
   // Antes do lançamento ninguém emite de verdade: deixa ver o passo a passo sem esse passo.
   if (estado.emissaoAberta && !podeEmitir(estado.autorizacao)) return telaAutorizar(conta);
-  const [clientes, itens, mes, nota, total] = await Promise.all([
+  const [clientes, itens, nota, total] = await Promise.all([
     db().from("nota_clientes").select("*").eq("conta_id", conta).order("nome", { ascending: true }),
     db().from("nota_itens").select("*").eq("conta_id", conta).order("descricao", { ascending: true }),
-    db()
-      .from("nota_emitidas")
-      .select("id", { count: "exact", head: true })
-      .eq("conta_id", conta)
-      .neq("situacao", "recusada")
-      .gte("pedida_em", inicioDoMes()),
     ctx.parametro
       ? db().from("nota_emitidas").select("*").eq("id", ctx.parametro).maybeSingle()
       : Promise.resolve({ data: null, error: null }),
     db().from("nota_emitidas").select("id", { count: "exact", head: true }).eq("conta_id", conta),
   ]);
-  for (const r of [clientes, itens, mes, nota]) if (r.error) throw r.error;
+  for (const r of [clientes, itens, nota]) if (r.error) throw r.error;
   base.clientes = clientes.data ?? [];
   base.itens = itens.data ?? [];
-  base.notasNoMes = mes.count ?? 0;
   base.primeira = (total.count ?? 0) === 0;
 
   recomecar();
@@ -668,6 +654,7 @@ export async function montar(ctx) {
             pedido.itemDoCadastro = false;
             return irPara(passosDoPedido()[0]);
           }
+          if (acao === "pacotes") return abrirPacotes();
           if (acao === "outra") {
             recomecar();
             return irPara(pedido.passo);

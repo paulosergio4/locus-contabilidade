@@ -33,6 +33,7 @@ grant select on ecossistema.nota_lancamento to anon, authenticated;
 create policy "lançamento: todos leem" on ecossistema.nota_lancamento
   for select to anon, authenticated using (true);
 grant select on ecossistema.nota_lancamento to service_role;
+grant usage on schema ecossistema_privado to service_role;
 grant select, insert, delete on ecossistema_privado.nota_testadores to service_role;
 
 -- A empresa pode pedir nota agora? (aberta para todos, ou empresa do piloto)
