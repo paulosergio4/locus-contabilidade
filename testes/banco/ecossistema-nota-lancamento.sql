@@ -81,6 +81,17 @@ rollback;
 
 -- Lançamento: abre para todos (os próximos testes do Nota contam com isso).
 update ecossistema.nota_lancamento set emissao_aberta = true;
+-- Quem não é da empresa recebe sempre "não" (não descobre nada sobre ela).
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'P', true);
+select set_config('teste.outra', :'outra', true);
+do $$ begin
+  if ecossistema.nota_pode_emitir(current_setting('teste.outra')::uuid) then
+    raise exception 'FALHOU: nota_pode_emitir respondeu sobre empresa de outra pessoa';
+  end if;
+end $$;
+rollback;
 begin;
 set local role authenticated;
 select set_config('request.jwt.claim.sub', :'Q', true);

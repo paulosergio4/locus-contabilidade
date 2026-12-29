@@ -21,7 +21,7 @@ import { avisar, comCarregando } from "../../../compartilhado/js/ui.js";
 import { attrs, campo } from "../../../app/js/componentes.js";
 import { db, mensagemDeErro } from "../banco.js";
 import { fraseDaNota, nomeDoTipo, pedidoDeNovo, totalDosItens } from "../calculo.js";
-import { carregarSaldo, contaId, ehGestor, estado, planoEmpresa } from "../estado.js";
+import { carregarSaldo, contaId, ehGestor, estado, planoEmpresa, semSaldo } from "../estado.js";
 import { abrirPacotes } from "../pacotes.js";
 import { abrirAutorizacao, podeEmitir } from "../procuracao.js";
 import { buscarCnpj } from "../receita.js";
@@ -258,7 +258,7 @@ function telaConferir() {
   const codigo = pedido.tipo === "servico" ? codigoDoServico() : null;
   const nota = { tipo: pedido.tipo, tomador: pedido.tomador, itens: [pedido.item] };
   return html`${progresso()}
-    <h2 class="pergunta">Confira e emita</h2>
+    <h2 class="pergunta">${estado.emissaoAberta ? "Confira e emita" : "Confira a nota"}</h2>
     <div class="resumo">
       <p class="frase">${fraseDaNota(nota)}</p>
       <div class="total">${reais(totalDosItens(nota.itens))}</div>
@@ -286,17 +286,17 @@ function telaConferir() {
         : ""
     }
     ${
-      pedido.clienteNovo && pedido.tomador.nome
+      estado.emissaoAberta && pedido.clienteNovo && pedido.tomador.nome
         ? html`<label class="marcar"><input type="checkbox" id="guardar-cliente" ${attrs({ checked: pedido.guardarCliente })} /> Guardar este cliente para a próxima</label>`
         : ""
     }
     ${
-      !pedido.itemDoCadastro && !pedido.refeita_de
+      estado.emissaoAberta && !pedido.itemDoCadastro && !pedido.refeita_de
         ? html`<label class="marcar"><input type="checkbox" id="guardar-item" ${attrs({ checked: pedido.guardarItem })} /> Guardar "${pedido.item.descricao}" para a próxima</label>`
         : ""
     }
     ${
-      estado.emissaoAberta && estado.saldo <= 0
+      estado.emissaoAberta && semSaldo()
         ? html`<div class="aviso ruim">
               <b>Suas notas acabaram</b>
               Compre um pacote para emitir esta nota. Ela fica guardada aqui enquanto isso.
@@ -306,9 +306,9 @@ function telaConferir() {
           ? html`<button type="button" class="btn emitir" id="emitir">Emitir nota</button>
             <p class="erro-form" role="alert" id="erro-emitir"></p>`
           : html`<div class="aviso">
-              <b>Por enquanto, a nota fica só aqui</b>
-              A emissão de verdade abre no lançamento, no começo de 2027. Esta nota não foi enviada ao governo e não vale
-              como nota fiscal. A gente avisa você pelo WhatsApp quando abrir.
+              <b>Assim fica a sua nota</b>
+              Por enquanto é só uma demonstração: esta nota não foi guardada nem enviada ao governo e não vale como nota
+              fiscal. A emissão de verdade abre no lançamento, no começo de 2027, e a gente avisa você pelo WhatsApp.
             </div>
             <button type="button" class="btn" data-ir="inicio">Voltar ao início</button>`
     }

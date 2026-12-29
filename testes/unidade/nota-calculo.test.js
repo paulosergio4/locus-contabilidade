@@ -34,6 +34,7 @@ test("saldo em palavras", () => {
   assert.equal(textoDoSaldo(-2), "nenhuma nota");
   assert.equal(textoDoSaldo(1), "1 nota");
   assert.equal(textoDoSaldo(7), "7 notas");
+  assert.equal(textoDoSaldo(null), "saldo indisponível");
 });
 
 test("total da nota: quantidade × valor, arredondado em centavos", () => {

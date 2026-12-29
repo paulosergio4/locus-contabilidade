@@ -92,6 +92,10 @@ update ecossistema.nota_lancamento set emissao_aberta = true, atualizado_em = no
   **Enable Passkey authentication** com Relying Party Display Name `Lócus`, Relying Party ID `contabilidadelocus.com.br`
   e Relying Party Origins `https://contabilidadelocus.com.br`. Não trocar o Relying Party ID depois: todas as digitais
   ligadas deixariam de valer.
+- Para o **Lócus Nota**, adicionar também `https://contabilidadelocus.com.br/nota/**` em Redirect URLs (confirmação
+  de e-mail e senha nova do Nota voltam para `/nota/`).
+- Quem é membro da empresa (inclusive funcionário com login do Ponto) pode pedir nota e ver as notas da empresa no
+  Nota; cancelar e mudar os dados da empresa é só do dono ou gerente.
 - Quem se cadastra no Ecossistema também ganha uma linha em `public.perfis` do escritório (papel cliente, sem
   empresa). Ela não dá acesso a nada do escritório.
 - Separar num projeto próprio quando houver o plano Pro: as migrações já estão isoladas por esquema.

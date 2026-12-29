@@ -34,10 +34,11 @@ export const PACOTES = Object.freeze([
 ]);
 
 /**
- * Saldo em palavras: "1 nota", "7 notas", "nenhuma nota".
- * @param {number} saldo
+ * Saldo em palavras: "1 nota", "7 notas", "nenhuma nota" (null = não deu para ler).
+ * @param {number | null} saldo
  */
 export function textoDoSaldo(saldo) {
+  if (saldo === null) return "saldo indisponível";
   if (saldo <= 0) return "nenhuma nota";
   return saldo === 1 ? "1 nota" : `${saldo} notas`;
 }

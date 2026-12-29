@@ -154,9 +154,10 @@ begin
   insert into ecossistema.nota_pacotes (conta_id, notas, valor_centavos, pagamento)
   values (p_conta, p_notas, p_valor_centavos, p_pagamento)
   returning id into v_id;
-  -- Quem comprou deixa de estar só no teste.
+  -- Quem comprou volta a emitir (saindo do teste ou de um atraso). Empresa cancelada pela
+  -- Lócus continua parada: reativar é decisão da Lócus, à mão.
   update ecossistema.assinaturas set situacao = 'ativa'
-  where conta_id = p_conta and produto = 'nota' and situacao = 'teste';
+  where conta_id = p_conta and produto = 'nota' and situacao in ('teste', 'atrasada');
   return v_id;
 end;
 $$;

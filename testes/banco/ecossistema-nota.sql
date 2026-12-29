@@ -188,6 +188,22 @@ do $$ begin
 end $$;
 commit;
 
+-- Nota recusada pelo governo devolve a nota ao saldo.
+begin;
+set local role service_role;
+update ecossistema.nota_emitidas set situacao = 'recusada', motivo_recusa = 'E0000 teste'
+where id = (select id from ecossistema.nota_emitidas where situacao = 'na_fila' order by pedida_em desc limit 1);
+commit;
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', :'M', true);
+do $$ begin
+  if ecossistema.nota_saldo((select id from ecossistema.contas limit 1)) <> 6 then
+    raise exception 'FALHOU: nota recusada não voltou para o saldo';
+  end if;
+end $$;
+commit;
+
 -- ---------------------------------------------- ajudante (funcionária) -----
 begin;
 set local role authenticated;

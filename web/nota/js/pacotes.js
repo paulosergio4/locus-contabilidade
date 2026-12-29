@@ -14,7 +14,7 @@ import { estado, nomeDaEmpresa } from "./estado.js";
 export function abrirPacotes() {
   abrirFolha(html`<h3 class="t">Comprar notas</h3>
     <p class="s">
-      ${estado.saldo > 0 ? `Você tem ${textoDoSaldo(estado.saldo)} no saldo.` : "Seu saldo de notas acabou."} As notas
+      ${estado.saldo === null ? "" : estado.saldo > 0 ? `Você tem ${textoDoSaldo(estado.saldo)} no saldo.` : "Seu saldo de notas acabou."} As notas
       dos pacotes não vencem.
     </p>
     <div class="pacotes">

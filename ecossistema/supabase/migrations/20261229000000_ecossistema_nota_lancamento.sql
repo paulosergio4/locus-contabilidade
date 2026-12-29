@@ -37,6 +37,7 @@ grant usage on schema ecossistema_privado to service_role;
 grant select, insert, delete on ecossistema_privado.nota_testadores to service_role;
 
 -- A empresa pode pedir nota agora? (aberta para todos, ou empresa do piloto)
+-- Quem não é da empresa recebe sempre "não", sem saber se ela está no piloto.
 create or replace function ecossistema.nota_pode_emitir(p_conta uuid)
 returns boolean
 language sql
@@ -44,8 +45,9 @@ stable
 security definer
 set search_path = ''
 as $$
-  select coalesce((select emissao_aberta from ecossistema.nota_lancamento where id), false)
-      or exists (select 1 from ecossistema_privado.nota_testadores where conta_id = p_conta);
+  select ((select auth.uid()) is null or ecossistema_privado.eh_membro(p_conta))
+     and (coalesce((select emissao_aberta from ecossistema.nota_lancamento where id), false)
+          or exists (select 1 from ecossistema_privado.nota_testadores where conta_id = p_conta));
 $$;
 revoke all on function ecossistema.nota_pode_emitir(uuid) from public;
 grant execute on function ecossistema.nota_pode_emitir(uuid) to authenticated, service_role;
@@ -58,6 +60,10 @@ security definer
 set search_path = ''
 as $$
 begin
+  -- Quem não é da empresa para aqui, como no nota_preparar.
+  if (select auth.uid()) is not null and not ecossistema_privado.eh_membro(new.conta_id) then
+    raise exception 'Você não tem permissão para isso.' using errcode = 'insufficient_privilege';
+  end if;
   if not ecossistema.nota_pode_emitir(new.conta_id) then
     raise exception 'A emissão do Lócus Nota abre no lançamento. Avisamos você pelo WhatsApp.'
       using errcode = 'check_violation';

@@ -35,8 +35,12 @@ export const estado = {
    * (chave no banco: ecossistema.nota_lancamento e nota_pode_emitir).
    */
   emissaoAberta: false,
-  /** Notas que ainda dá para pedir (ecossistema.nota_saldo): 1 grátis + pacotes − notas pedidas. */
-  saldo: 0,
+  /**
+   * Notas que ainda dá para pedir (ecossistema.nota_saldo): 1 grátis + pacotes − notas pedidas.
+   * null = não deu para ler agora (aí o app não diz que acabou).
+   */
+  /** @type {number | null} */
+  saldo: null,
 };
 
 const CHAVE_CONTA = "locus-nota-conta";
@@ -91,7 +95,7 @@ export async function carregarEmpresa() {
   estado.empresa = null;
   estado.autorizacao = null;
   estado.emissaoAberta = false;
-  estado.saldo = 0;
+  estado.saldo = null;
   if (!estado.conta) return;
   const id = estado.conta.conta_id;
   estado.assinatura = estado.assinaturas.find((a) => a.conta_id === id) ?? null;
@@ -112,7 +116,12 @@ export async function carregarEmpresa() {
 export async function carregarSaldo() {
   if (!estado.conta) return;
   const { data, error } = await db().rpc("nota_saldo", { p_conta: estado.conta.conta_id });
-  estado.saldo = !error && typeof data === "number" ? data : 0;
+  estado.saldo = !error && typeof data === "number" ? data : null;
+}
+
+/** As notas do saldo acabaram (de verdade, não por falha ao ler). */
+export function semSaldo() {
+  return estado.saldo !== null && estado.saldo <= 0;
 }
 
 /**

@@ -148,7 +148,7 @@ for (const [papel, telas] of cenarios) {
       await pagina.goto(`http://localhost:8767/nota/?papel=mei&emissao=fechada#/emitir/n1`);
       await pagina.waitForTimeout(600);
       const conferir = await pagina.locator("#view").innerText();
-      if (!/a nota fica só aqui/.test(conferir))
+      if (!/Assim fica a sua nota/.test(conferir))
         erros.push("pré-lançamento: aviso da conferência não apareceu");
       if (await pagina.locator("#emitir").count()) erros.push("pré-lançamento: botão Emitir nota apareceu");
       await foto(pagina, "pre-lancamento-conferir");

@@ -4,13 +4,16 @@
  * vão sempre direto para o servidor.
  * Ao mudar qualquer arquivo do app, aumente a VERSAO para os aparelhos atualizarem.
  */
-const VERSAO = "locus-nota-v4";
+const VERSAO = "locus-nota-v5";
 const ARQUIVOS = [
   "./",
   "./index.html",
   "./css/nota.css",
   "./manifest.webmanifest",
+  "./icones/icone-180.png",
   "./icones/icone-192.png",
+  "./icones/icone-512.png",
+  "./icones/icone-mascara-512.png",
   "./js/main.js",
   "./js/banco.js",
   "./js/estado.js",
@@ -39,6 +42,11 @@ const ARQUIVOS = [
   "../compartilhado/js/icones.js",
   "../compartilhado/js/ui.js",
   "../compartilhado/css/fontes.css",
+  "../compartilhado/fontes/mulish-latin-300-normal.woff2",
+  "../compartilhado/fontes/mulish-latin-400-normal.woff2",
+  "../compartilhado/fontes/mulish-latin-600-normal.woff2",
+  "../compartilhado/fontes/mulish-latin-700-normal.woff2",
+  "../compartilhado/fontes/mulish-latin-800-normal.woff2",
 ];
 
 self.addEventListener("install", (evento) => {

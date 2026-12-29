@@ -10,7 +10,7 @@ import { html } from "../../../compartilhado/js/html.js";
 import { item, pill, vazio } from "../../../app/js/componentes.js";
 import { db } from "../banco.js";
 import { SITUACOES, inicioDoAno, inicioDoMes, textoDoSaldo, resumo, usoDoLimiteMei } from "../calculo.js";
-import { contaId, ehGestor, estado, nomeDaEmpresa } from "../estado.js";
+import { contaId, ehGestor, estado, nomeDaEmpresa, semSaldo } from "../estado.js";
 import { abrirPacotes } from "../pacotes.js";
 import { abrirAutorizacao, podeEmitir } from "../procuracao.js";
 
@@ -84,7 +84,7 @@ export async function montar(_ctx) {
     ${
       !estado.emissaoAberta
         ? ""
-        : estado.saldo <= 0
+        : semSaldo()
           ? html`<button type="button" class="aviso ruim opcao" data-acao="pacotes">
               <b>Suas notas acabaram</b><span>Toque para comprar um pacote. As notas não vencem.</span>
             </button>`
@@ -94,7 +94,7 @@ export async function montar(_ctx) {
     }
     ${
       assinatura && ["atrasada", "cancelada"].includes(assinatura.situacao)
-        ? html`<div class="aviso ruim"><b>Assinatura parada</b>Para voltar a emitir, fale com a Lócus pelo WhatsApp.</div>`
+        ? html`<div class="aviso ruim"><b>Lócus Nota parado</b>Para voltar a emitir, fale com a Lócus pelo WhatsApp.</div>`
         : ""
     }
     ${
@@ -105,9 +105,15 @@ export async function montar(_ctx) {
             <span>Autorize a Lócus a emitir as suas notas, na Receita. É de graça e leva uns 5 minutos.</span>
           </button>`
     }
-    <button type="button" class="btn emitir" data-ir="emitir">
-      Emitir nota<small>${notasAno.length ? "Leva menos de 1 minuto" : "A primeira é guiada, passo a passo"}</small>
-    </button>
+    ${
+      estado.emissaoAberta
+        ? html`<button type="button" class="btn emitir" data-ir="emitir">
+            Emitir nota<small>${notasAno.length ? "Leva menos de 1 minuto" : "A primeira é guiada, passo a passo"}</small>
+          </button>`
+        : html`<button type="button" class="btn emitir" data-ir="emitir">
+            Ver como funciona<small>O passo a passo da nota, sem enviar nada</small>
+          </button>`
+    }
     ${
       recusadas
         ? html`<button type="button" class="aviso ruim opcao" data-ir="notas">
@@ -118,9 +124,13 @@ export async function montar(_ctx) {
     }
     <div class="numeros">
       <div><b>${reais(mes.faturado)}</b><span>faturado este mês</span></div>
-      <button type="button" data-acao="pacotes">
-        <b>${textoDoSaldo(estado.saldo)}</b><span>no saldo · comprar mais</span>
-      </button>
+      ${
+        estado.emissaoAberta
+          ? html`<button type="button" data-acao="pacotes">
+              <b>${textoDoSaldo(estado.saldo)}</b><span>no saldo · comprar mais</span>
+            </button>`
+          : html`<div><b>1 nota grátis</b><span>quando a emissão abrir</span></div>`
+      }
     </div>
     ${estado.empresa?.regime === "mei" ? barraMei(ano.faturado) : ""}
     ${

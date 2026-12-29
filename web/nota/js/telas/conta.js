@@ -32,7 +32,7 @@ import { SITUACOES_PROCURACAO, abrirAutorizacao } from "../procuracao.js";
 import { cnaeBR, sugerirServico } from "../servicos.js";
 
 const SITUACAO = {
-  teste: "Usando a nota grátis",
+  teste: "Nota grátis",
   ativa: "Ativa",
   atrasada: "Pagamento atrasado",
   cancelada: "Cancelada",
@@ -157,10 +157,10 @@ export async function montar(_ctx) {
     ${ehGestor() ? html`<button type="button" class="btn ghost" id="editar-dados">Editar dados das notas</button>` : ""}
 
     <h3 class="sec">Notas</h3>
-    ${linha("Saldo", textoDoSaldo(estado.saldo))}
+    ${estado.emissaoAberta ? linha("Saldo", textoDoSaldo(estado.saldo)) : linha("Emissão", "abre no lançamento (começo de 2027)")}
     ${linha("Tipo", nomeDoPlano(a?.plano))}
-    ${linha("Situação", a ? SITUACAO[a.situacao] : "")}
-    <button type="button" class="btn ghost" id="comprar">Comprar notas</button>
+    ${a && a.situacao !== "teste" ? linha("Situação", SITUACAO[a.situacao]) : ""}
+    ${estado.emissaoAberta ? html`<button type="button" class="btn ghost" id="comprar">Comprar notas</button>` : ""}
 
     <h3 class="sec">Emissão das notas</h3>
     ${linha("Autorização da Lócus", textoDaAutorizacao())}

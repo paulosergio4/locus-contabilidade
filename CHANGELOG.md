@@ -36,7 +36,7 @@ Formato: o que mudou, do mais novo para o mais antigo. Versões seguem `maior.me
   quando as notas acabam. Migração `20261229000100_ecossistema_nota_pacotes.sql`.
 - Lócus Nota em **pré-lançamento**: chave no banco (`nota_lancamento`) que só deixa pedir nota depois do lançamento,
   com lista de empresas do piloto. O app avisa e não envia a nota enquanto a emissão não abre. Migração
-  `20261229000000_ecossistema_nota_lancamento.sql`. `VERSAO` do service worker do Nota passou para `locus-nota-v4`.
+  `20261229000000_ecossistema_nota_lancamento.sql`. `VERSAO` do service worker do Nota passou para `locus-nota-v5`.
 - Ponto: página própria de senha nova (`web/ponto/nova-senha.html`) para o link de "Esqueci minha senha".
   Antes o formulário aparecia dentro do app e era coberto pela tela seguinte enquanto o app carregava.
   Mostra a conta, confere as duas senhas, avisa quando o link venceu e leva ao Ponto já logado.
