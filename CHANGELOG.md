@@ -14,6 +14,29 @@ Formato: o que mudou, do mais novo para o mais antigo. Versões seguem `maior.me
   comprovante, painel do dia, equipe e escalas, ajustes e conta. Testes das contas e fotos das telas.
 - Espelho do mês com banco de horas, extras e faltas (contando ajustes aprovados), assinatura do
   funcionário guardada no banco e planilha para a folha.
+- Lócus Nota em `web/nota/` (endereço `/nota/`): cadastro só com o CNPJ (dados da Receita pela BrasilAPI),
+  passo a passo de emitir com uma pergunta por tela, "emitir de novo" em um toque, notas recusadas explicadas
+  em português simples, clientes, serviços e produtos, guias e conta. Migração `20261212225627_ecossistema_nota.sql`
+  (aplicada no Supabase em 12/12/2026) com testes de acesso em `testes/banco/ecossistema-nota.sql`. A emissão de verdade liga
+  quando o fornecedor da API de notas for escolhido.
+- Lócus Nota MEI passa a ter 5 notas por mês (R$ 29,90), e o teste grátis vira uma nota grátis (migração
+  `20261212232751_ecossistema_nota_teste_uma_nota.sql`).
+- Emissor do Lócus Nota em `ecossistema/emissor/` (Node.js, biblioteca open-nfse): NFS-e direto no Sistema
+  Nacional, sem fornecedor. Fila, reenvio de pendências, conferência de envios sem resposta (nota nunca sai
+  em dobro), cancelamento, PDF próprio (DANFSe, NT 008) e cofre do certificado A1 com AES-256-GCM.
+  Migração `20261215032253_ecossistema_nota_emissor.sql` aplicada no Supabase em 15/12/2026.
+- App do Nota abre PDF e XML por link assinado; o WhatsApp leva o link da consulta pública do governo.
+- Lócus Nota emite por **procuração**: a Lócus Tecnologia tem um certificado A1 e emite pelas empresas que a
+  autorizaram na Receita (o MEI não precisa de certificado). App com "Autorizar a Lócus" (Conta, aviso no Início e
+  passo antes de emitir), emissor escolhe o certificado (próprio ou da procuradora) e trata o erro E0718. Migração
+  `20261215160239_ecossistema_nota_procuracao.sql` aplicada no Supabase em 15/12/2026. Demonstração das telas sem banco:
+  `npm run demo:nota`.
+- Lócus Nota em **pacotes de notas**, como no site: 10 notas por R$ 29,90 ou 50 por R$ 79,90, sem mensalidade, notas
+  que não vencem e a primeira grátis. Saldo no Início e na Conta, folha "Comprar notas" (pedido pelo WhatsApp) e aviso
+  quando as notas acabam. Migração `20261229010000_ecossistema_nota_pacotes.sql` (ainda não aplicada no Supabase).
+- Lócus Nota em **pré-lançamento**: chave no banco (`nota_lancamento`) que só deixa pedir nota depois do lançamento,
+  com lista de empresas do piloto. O app avisa e não envia a nota enquanto a emissão não abre. Migração
+  `20261229001215_ecossistema_nota_lancamento.sql` (aplicada no Supabase em 29/12/2026). `VERSAO` do service worker do Nota passou para `locus-nota-v5`.
 - Ponto: página própria de senha nova (`web/ponto/nova-senha.html`) para o link de "Esqueci minha senha".
   Antes o formulário aparecia dentro do app e era coberto pela tela seguinte enquanto o app carregava.
   Mostra a conta, confere as duas senhas, avisa quando o link venceu e leva ao Ponto já logado.

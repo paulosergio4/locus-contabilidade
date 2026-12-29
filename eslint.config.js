@@ -29,12 +29,31 @@ export default [
   },
   {
     // Supabase de mentira usado no teste visual: roda dentro do navegador.
-    files: ["testes/visual/supabase-falso.js", "testes/visual/supabase-falso-ponto.js"],
+    files: [
+      "testes/visual/supabase-falso.js",
+      "testes/visual/supabase-falso-ponto.js",
+      "testes/visual/supabase-falso-nota.js",
+    ],
     languageOptions: { sourceType: "script", globals: globals.browser },
   },
   {
-    files: ["testes/**/*.js", "testes/**/*.mjs", "ferramentas/**/*.js", "*.js"],
-    ignores: ["testes/visual/supabase-falso.js", "testes/visual/supabase-falso-ponto.js"],
+    // Emissor do Lócus Nota: roda no servidor (Node), fora do navegador.
+    files: ["ecossistema/emissor/**/*.js"],
+    languageOptions: { ecmaVersion: "latest", sourceType: "module", globals: globals.node },
+    rules: {
+      "no-unused-vars": ["error", { argsIgnorePattern: "^_", caughtErrorsIgnorePattern: "^_" }],
+      eqeqeq: ["error", "always"],
+      "prefer-const": "error",
+      "no-var": "error",
+    },
+  },
+  {
+    files: ["testes/**/*.js", "testes/**/*.mjs", "ferramentas/**/*.js", "ferramentas/**/*.mjs", "*.js"],
+    ignores: [
+      "testes/visual/supabase-falso.js",
+      "testes/visual/supabase-falso-ponto.js",
+      "testes/visual/supabase-falso-nota.js",
+    ],
     languageOptions: { ecmaVersion: "latest", sourceType: "module", globals: globals.node },
   },
 ];

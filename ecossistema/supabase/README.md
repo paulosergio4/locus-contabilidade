@@ -23,7 +23,56 @@ Testar antes de aplicar: `npm run test:banco` (aplica escritório e Ecossistema 
 | `ponto_marcacoes`     | Batidas originais com NSR e hash                | Gestor; funcionário vê as suas       | Só a função `bater_ponto`; nunca mudam                   |
 | `ponto_ajustes`       | Pedidos de correção                             | Gestor; funcionário vê os seus       | Funcionário pede; gestor decide pela `decidir_ajuste`    |
 
+| `nota_empresas` | Dados fiscais da empresa (regime, CNAE, cidade, código do serviço) | Membros | Gestor |
+| `nota_clientes` | Quem recebe as notas | Membros | Membros (gestor apaga) |
+| `nota_itens` | Serviços e produtos com preço, código ou NCM | Membros | Membros (gestor apaga) |
+| `nota_emitidas` | Pedidos e notas emitidas | Membros | Membros pedem; só o servidor muda a situação |
+| `nota_guias` | DAS do MEI e do Simples | Membros | Só o servidor |
+| `nota_certificados` | Titular e validade do certificado A1 | Membros | Só o servidor (o arquivo fica com o emissor) |
+| `nota_pacotes` | Pacotes de notas pagos (10 ou 50 notas) | Membros | Só a Lócus (`nota_creditar_pacote`) |
+| `nota_lancamento` | Linha única: a emissão está aberta para todos? | Todos | Só o painel do Supabase |
+
+Só o emissor (usuário `locus_emissor`), no esquema `ecossistema_privado`:
+
+| Tabela                    | Guarda                                                                         |
+| ------------------------- | ------------------------------------------------------------------------------ |
+| `nota_certificados_cofre` | Certificado A1 e senha de cada empresa, cifrados (a chave fica só no servidor) |
+| `nota_dps_numero`         | Último número da DPS por CNPJ e série (`nota_proximo_dps`, atômica)            |
+| `nota_pendentes`          | Envios que falharam por rede ou governo, para reenviar                         |
+| `nota_empresa_tributos`   | Alíquota do ISS e percentual do Simples (ME/EPP), conferidos pela Lócus        |
+| `nota_testadores`         | Empresas do piloto, que emitem antes do lançamento (só o painel mexe)          |
+
+PDF e XML ficam no bucket privado `notas` (`<conta>/<nota>.pdf`); quem é da empresa baixa por link assinado.
+
 "Gestor" = dono ou gerente da conta.
+
+## Regras do Lócus Nota no banco
+
+- O app só insere o pedido. O gatilho `nota_a_conferir_lancamento` recusa o pedido antes do lançamento (menos para
+  as empresas do piloto). Depois o gatilho `nota_preparar` confere a assinatura, soma o valor dos itens, limpa o
+  CPF/CNPJ do cliente, confere o saldo e coloca na fila.
+- **Cobrança por pacotes** (sem mensalidade, as notas não vencem): saldo = 1 nota grátis + notas dos pacotes pagos −
+  notas pedidas que não foram recusadas (`nota_saldo`). Nota recusada não gasta; cancelada gasta. Sem saldo, o pedido
+  é recusado com "Suas notas acabaram". A coluna `extra` e a função `nota_limite` ficaram sem uso.
+- O plano diz o tipo de empresa: `mei` (só nota de serviço) ou `empresa` (Simples, também nota de produto).
+- Nota de produto só no plano Empresa, com CPF/CNPJ do cliente e NCM em cada item.
+- Nota não é alterada nem apagada pelo app. Cancelar é um pedido (`nota_pedir_cancelamento`, só gestor, motivo
+  com pelo menos 15 letras); quem cancela é o servidor.
+- `nota_comecar` liga o Nota numa empresa (nova ou que já usa o Ponto) com uma nota grátis de teste e plano pelo regime.
+
+## Comandos da Lócus no SQL Editor (Lócus Nota)
+
+```sql
+-- Registrar um pacote pago (10 notas por R$ 29,90 ou 50 por R$ 79,90). O id da empresa está em ecossistema.contas.
+select ecossistema_privado.nota_creditar_pacote('<id da empresa>', 10, 2990, 'pix 29/12/2026');
+
+-- Colocar uma empresa no piloto (emite antes do lançamento) e tirar.
+insert into ecossistema_privado.nota_testadores (conta_id) values ('<id da empresa>');
+delete from ecossistema_privado.nota_testadores where conta_id = '<id da empresa>';
+
+-- Lançamento: abrir a emissão para todo mundo (só depois do teste na produção restrita e com o emissor rodando).
+update ecossistema.nota_lancamento set emissao_aberta = true, atualizado_em = now();
+```
 
 ## Regras da Portaria 671 já no banco
 
@@ -43,12 +92,16 @@ Testar antes de aplicar: `npm run test:banco` (aplica escritório e Ecossistema 
   **Enable Passkey authentication** com Relying Party Display Name `Lócus`, Relying Party ID `contabilidadelocus.com.br`
   e Relying Party Origins `https://contabilidadelocus.com.br`. Não trocar o Relying Party ID depois: todas as digitais
   ligadas deixariam de valer.
+- Para o **Lócus Nota**, adicionar também `https://contabilidadelocus.com.br/nota/**` em Redirect URLs (confirmação
+  de e-mail e senha nova do Nota voltam para `/nota/`).
+- Quem é membro da empresa (inclusive funcionário com login do Ponto) pode pedir nota e ver as notas da empresa no
+  Nota; cancelar e mudar os dados da empresa é só do dono ou gerente.
 - Quem se cadastra no Ecossistema também ganha uma linha em `public.perfis` do escritório (papel cliente, sem
   empresa). Ela não dá acesso a nada do escritório.
 - Separar num projeto próprio quando houver o plano Pro: as migrações já estão isoladas por esquema.
 
 ## Aplicado no projeto
 
-Todas as migrações desta pasta foram aplicadas em 12/12/2026 no projeto `locus-contabilidade` pelo conector do Supabase. Os
+Todas as migrações desta pasta foram aplicadas (a do emissor, `20261215032253_ecossistema_nota_emissor.sql`, em 15/12/2026) no projeto `locus-contabilidade` pelo conector do Supabase. Os
 nomes dos arquivos usam a mesma data e hora registradas no banco. Migrações novas do Ecossistema seguem o mesmo
 caminho (conector ou SQL Editor); o `supabase db push` só conhece a pasta `supabase/` do escritório.
