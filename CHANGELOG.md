@@ -4,6 +4,10 @@ Formato: o que mudou, do mais novo para o mais antigo. Versões seguem `maior.me
 
 ## Em andamento · Ecossistema Lócus
 
+- Lócus Nota: compra de pacote pelo Asaas (decisão do Paulo, 29/12/2026). O dono ou o gerente paga por Pix, boleto ou
+  cartão na página do Asaas e as notas entram no saldo quando o pagamento cai. Funções `nota-pacote-comprar` e
+  `asaas-aviso` (começam no sandbox do Asaas), tabela `nota_pacote_pedidos`. Sem a chave do Asaas, o pedido continua
+  pelo WhatsApp. `VERSAO` do service worker passou para `locus-nota-v7`.
 - Lócus Nota: a entrada ocupa a tela toda e as barras de rolagem ficam escondidas (a barra aparecia no meio da janela
   em telas pequenas). A rolagem continua igual. `VERSAO` do service worker passou para `locus-nota-v6`.
 - Banco do Ecossistema em `ecossistema/supabase/` (esquemas próprios no mesmo projeto Supabase): contas, membros e assinaturas,

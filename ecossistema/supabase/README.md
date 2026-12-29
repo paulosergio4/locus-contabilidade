@@ -54,6 +54,14 @@ PDF e XML ficam no bucket privado `notas` (`<conta>/<nota>.pdf`); quem é da emp
 - **Cobrança por pacotes** (sem mensalidade, as notas não vencem): saldo = 1 nota grátis + notas dos pacotes pagos −
   notas pedidas que não foram recusadas (`nota_saldo`). Nota recusada não gasta; cancelada gasta. Sem saldo, o pedido
   é recusado com "Suas notas acabaram". A coluna `extra` e a função `nota_limite` ficaram sem uso.
+- **Compra pelo Asaas** (migração `20261229180000_ecossistema_nota_compra_asaas.sql`): o dono ou o gerente toca no
+  pacote, a função `nota-pacote-comprar` pede ao banco (`nota_pedir_pacote`, preço só do banco, reaproveita o pedido
+  que espera pagamento), cria o cliente e a cobrança no Asaas e devolve o link. O pedido fica em
+  `nota_pacote_pedidos` e só vira pacote quando o Asaas avisa a função `asaas-aviso`, que lê a cobrança de novo e
+  chama `nota_pacote_pago` (registra pelo `nota_creditar_pacote`) ou `nota_pacote_cancelado` (vencida, apagada ou
+  devolvida; se já estava paga, o pacote sai do saldo). Sem a chave do Asaas no servidor, o app volta a mandar o
+  pedido pelo WhatsApp. Segredos das funções: `ASAAS_CHAVE`, `ASAAS_AMBIENTE` (`sandbox` ou `producao`) e
+  `ASAAS_TOKEN_AVISO`. `asaas-aviso` é publicada com "Verify JWT" desligado (a proteção é o token do aviso).
 - O plano diz o tipo de empresa: `mei` (só nota de serviço) ou `empresa` (Simples, também nota de produto).
 - Nota de produto só no plano Empresa, com CPF/CNPJ do cliente e NCM em cada item.
 - Nota não é alterada nem apagada pelo app. Cancelar é um pedido (`nota_pedir_cancelamento`, só gestor, motivo
