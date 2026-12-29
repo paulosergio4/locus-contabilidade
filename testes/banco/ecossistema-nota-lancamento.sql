@@ -1,5 +1,5 @@
 -- =============================================================================
--- Testes da chave de lançamento do Lócus Nota (20261229000000_ecossistema_nota_lancamento.sql).
+-- Testes da chave de lançamento do Lócus Nota (20261229001215_ecossistema_nota_lancamento.sql).
 -- Roda antes dos outros testes do Nota: confere que, fechada, ninguém pede nota
 -- (só a empresa do piloto) e, no fim, abre a emissão para os testes seguintes.
 -- Pessoas: P = dona da empresa do piloto · Q = dona de outra empresa.
