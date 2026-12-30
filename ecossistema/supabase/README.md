@@ -54,7 +54,7 @@ PDF e XML ficam no bucket privado `notas` (`<conta>/<nota>.pdf`); quem é da emp
 - **Cobrança por pacotes** (sem mensalidade, as notas não vencem): saldo = 1 nota grátis + notas dos pacotes pagos −
   notas pedidas que não foram recusadas (`nota_saldo`). Nota recusada não gasta; cancelada gasta. Sem saldo, o pedido
   é recusado com "Suas notas acabaram". A coluna `extra` e a função `nota_limite` ficaram sem uso.
-- **Compra pelo Asaas** (migração `20261229180000_ecossistema_nota_compra_asaas.sql`): o dono ou o gerente toca no
+- **Compra pelo Asaas** (migração `20261230114939_ecossistema_nota_compra_asaas.sql`, aplicada no Supabase em 30/12/2026): o dono ou o gerente toca no
   pacote, a função `nota-pacote-comprar` pede ao banco (`nota_pedir_pacote`, preço só do banco, reaproveita o pedido
   que espera pagamento), cria o cliente e a cobrança no Asaas e devolve o link. O pedido fica em
   `nota_pacote_pedidos` e só vira pacote quando o Asaas avisa a função `asaas-aviso`, que lê a cobrança de novo e

@@ -1,5 +1,5 @@
 -- =============================================================================
--- Testes da compra de pacote pelo Asaas (20261229180000_ecossistema_nota_compra_asaas.sql).
+-- Testes da compra de pacote pelo Asaas (20261230114939_ecossistema_nota_compra_asaas.sql).
 -- Roda depois dos outros testes do Nota, no mesmo banco, com uma empresa nova só dele.
 -- Pessoas: C = dono que compra · F = funcionário dele · Z = alguém de fora.
 -- =============================================================================
