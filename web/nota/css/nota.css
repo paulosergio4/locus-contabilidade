@@ -389,3 +389,43 @@ html::-webkit-scrollbar,
 .sheet::-webkit-scrollbar {
   display: none;
 }
+
+/* -----------------------------------------------------------------------------
+   Subir planilha (tabela de produtos e serviços)
+   ----------------------------------------------------------------------------- */
+.planilha-ajuda {
+  margin: 4px 0 6px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.planilha-amostra,
+.planilha-recusas {
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+.planilha-amostra li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.planilha-amostra li small {
+  grid-row: 2;
+  color: var(--muted);
+}
+.planilha-amostra li b {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-self: center;
+}
+.planilha-amostra li.mais {
+  display: block;
+  color: var(--muted);
+  border-bottom: 0;
+}
+.planilha-recusas li {
+  padding: 2px 0;
+}

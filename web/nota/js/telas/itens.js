@@ -8,6 +8,7 @@ import { abrirFolha, avisar, comCarregando, fecharFolha } from "../../../compart
 import { campo, item, lerFormulario, recarregarTela, titulo, vazio } from "../../../app/js/componentes.js";
 import { db, mensagemDeErro } from "../banco.js";
 import { contaId, estado, planoEmpresa } from "../estado.js";
+import { abrirImportar } from "../importar-planilha.js";
 import { sugerirServico } from "../servicos.js";
 
 /** @typedef {import("../../../tipos").NotaItemCadastro} NotaItemCadastro */
@@ -124,6 +125,10 @@ export async function montar(_ctx) {
   const conteudo = html`${titulo("Serviços e produtos", "O que você vende, com o preço de sempre.", { rota: "clientes", texto: "Clientes" })}
     <button type="button" class="btn" data-novo="servico">Cadastrar serviço</button>
     ${vendeProduto ? html`<div class="sp"></div><button type="button" class="btn ghost" data-novo="produto">Cadastrar produto</button>` : ""}
+    <div class="sp"></div>
+    <button type="button" class="btn ghost" data-importar>
+      ${vendeProduto ? "Subir tabela de produtos" : "Subir planilha de serviços"}
+    </button>
     <h3 class="sec">Serviços</h3>
     ${servicos.length ? html`<div class="lista">${servicos.map(linhaItem)}</div>` : vazio("Nenhum serviço cadastrado.")}
     ${
@@ -139,8 +144,12 @@ export async function montar(_ctx) {
       raiz.addEventListener(
         "click",
         (e) => {
-          const alvo = e.target instanceof Element ? e.target.closest("[data-item], [data-novo]") : null;
+          const alvo =
+            e.target instanceof Element
+              ? e.target.closest("[data-item], [data-novo], [data-importar]")
+              : null;
           if (!(alvo instanceof HTMLElement)) return;
+          if (alvo.hasAttribute("data-importar")) return abrirImportar(itens, vendeProduto);
           if (alvo.dataset.novo)
             return abrirItem(null, /** @type {"servico" | "produto"} */ (alvo.dataset.novo));
           const i = itens.find((x) => x.id === alvo.dataset.item);

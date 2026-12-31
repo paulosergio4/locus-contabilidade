@@ -24,6 +24,8 @@ const ARQUIVOS = [
   "./js/procuracao.js",
   "./js/arquivos.js",
   "./js/pacotes.js",
+  "./js/planilha.js",
+  "./js/importar-planilha.js",
   "./js/navegacao.js",
   "./js/telas/entrada.js",
   "./js/telas/inicio.js",
