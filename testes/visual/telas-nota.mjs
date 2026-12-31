@@ -172,6 +172,27 @@ for (const [papel, telas] of cenarios) {
   }
 }
 
+// Subir a tabela de produtos (Excel) na empresa que vende produto.
+{
+  const p = await navegador.newPage({ viewport: { width: 390, height: 844 } });
+  p.on("pageerror", (e) => erros.push(`planilha: ${e.message}`));
+  await p.goto("http://localhost:8767/nota/?papel=empresa#/itens");
+  await p.waitForTimeout(600);
+  await p.click("[data-importar]");
+  await p.setInputFiles("#c-planilha", new URL("../unidade/dados/produtos.xlsx", import.meta.url).pathname);
+  await p.waitForTimeout(400);
+  const texto = await p.locator("#sheet").innerText();
+  if (!/3 itens prontos/.test(texto) || !/Linha 6: falta o NCM/.test(texto))
+    erros.push(`planilha: prévia errada: ${texto.slice(0, 200)}`);
+  await p.screenshot({ path: `${saida}/planilha-previa.png` });
+  await p.click("#confirmar-planilha");
+  await p.waitForTimeout(600);
+  if (!/Caneca & café/.test(await p.locator("#view").innerText()))
+    erros.push("planilha: produtos não apareceram na lista");
+  await p.screenshot({ path: `${saida}/planilha-cadastrados.png`, fullPage: true });
+  await p.close();
+}
+
 // Cadastro de quem acabou de criar o acesso: CNPJ → dados da Receita.
 const novo = await navegador.newPage({ viewport: { width: 390, height: 844 } });
 novo.on("pageerror", (e) => erros.push(`novo: ${e.message}`));

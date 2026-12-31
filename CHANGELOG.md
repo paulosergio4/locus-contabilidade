@@ -4,6 +4,9 @@ Formato: o que mudou, do mais novo para o mais antigo. Versões seguem `maior.me
 
 ## Em andamento · Ecossistema Lócus
 
+- Lócus Nota: subir a tabela de produtos (ou de serviços) por planilha do Excel (.xlsx) ou .csv, em Serviços e produtos.
+  Mostra antes quantos itens entram e quais linhas têm problema; item com o mesmo nome tem o preço atualizado. Lido no
+  próprio navegador, sem biblioteca (`web/nota/js/planilha.js`). `VERSAO` do service worker passou para `locus-nota-v7`.
 - Lócus Nota: compra de pacote pelo Asaas (decisão do Paulo, 29/12/2026). O dono ou o gerente paga por Pix, boleto ou
   cartão na página do Asaas e as notas entram no saldo quando o pagamento cai. Funções `nota-pacote-comprar` e
   `asaas-aviso` (começam no sandbox do Asaas), tabela `nota_pacote_pedidos`. Sem a chave do Asaas, o pedido continua
